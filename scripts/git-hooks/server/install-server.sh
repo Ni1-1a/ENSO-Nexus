@@ -11,7 +11,7 @@ REPO=/opt/enso.git
 APP=/opt/enso
 here=$(cd "$(dirname "$0")" && pwd)
 id enso >/dev/null
-[ -d "$REPO" ] || { sudo -u enso git init --bare -q "$REPO"; echo "создан $REPO"; }
+[ -d "$REPO" ] || { install -d -o enso -g enso -m 750 "$REPO"; sudo -u enso git init --bare -q "$REPO"; echo "создан $REPO"; }
 sudo -u enso git --git-dir="$REPO" symbolic-ref HEAD refs/heads/main
 install -o enso -g enso -m 755 "$here/pre-receive" "$here/post-receive" "$here/tree-hash.sh" "$here/verdict-of.sh" "$REPO/hooks/"
 echo "хуки установлены в $REPO/hooks"
