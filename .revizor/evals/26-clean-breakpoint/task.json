@@ -1,0 +1,20 @@
+{
+  "title": "Чисто: точка перелома из списка",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": "@media (max-width: 800px) { .nt-opts { grid-template-columns: 1fr; } }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "expect": {
+    "clean": true
+  }
+}

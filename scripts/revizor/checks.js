@@ -26,12 +26,13 @@ const COMMIT_RE = /^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|rever
 const COMMITS_SINCE = '2026-10-07';
 // слова, которых в интерфейсе нет (GLOSSARY, столбец «Не говорим»); регистр не важен
 const GLOSSARY_DENY = [
-  [/\bпользовател/i, 'пользователь', 'человек'], [/\bюзер/i, 'юзер', 'человек'], [/\bаккаунт/i, 'аккаунт', 'человек'],
-  [/\bадмин(?!истр)/i, 'админ', 'владелец'], [/\bдашборд/i, 'дашборд', 'стол проекта'], [/\bупс\b/i, 'упс', 'без междометий'],
-  [/\bкейс/i, 'кейс', 'проект'], [/\bфич[аиуе]/i, 'фича', 'функция'], [/\bчанк/i, 'чанк', 'выдержка'], [/\bсниппет/i, 'сниппет', 'выдержка'],
-  [/\bассистент/i, 'ассистент', 'помощник'], [/чат-бот/i, 'чат-бот', 'помощник'], [/\bстейджинг/i, 'стейджинг', 'стенд'],
-  [/\bпродакшен/i, 'продакшен', 'боевая среда'], [/искусственн\w+ интеллект/i, 'искусственный интеллект', 'нейросеть'],
-  [/\bмои проекты/i, 'мои проекты', 'проекты'], [/\bваши проекты/i, 'ваши проекты', 'проекты'],
+  // \b в JS не знает кириллицы — границы слова через просмотр назад/вперёд
+  [/(?<![а-яёa-z0-9])пользовател/i, 'пользователь', 'человек'], [/(?<![а-яёa-z0-9])юзер/i, 'юзер', 'человек'], [/(?<![а-яёa-z0-9])аккаунт/i, 'аккаунт', 'человек'],
+  [/(?<![а-яёa-z0-9])админ(?!истр)/i, 'админ', 'владелец'], [/(?<![а-яёa-z0-9])дашборд/i, 'дашборд', 'стол проекта'], [/(?<![а-яё])упс(?![а-яё])/i, 'упс', 'без междометий'],
+  [/(?<![а-яёa-z0-9])кейс/i, 'кейс', 'проект'], [/(?<![а-яёa-z0-9])фич[аиуе](?![а-яё])/i, 'фича', 'функция'], [/(?<![а-яёa-z0-9])чанк/i, 'чанк', 'выдержка'], [/(?<![а-яёa-z0-9])сниппет/i, 'сниппет', 'выдержка'],
+  [/(?<![а-яёa-z0-9])ассистент/i, 'ассистент', 'помощник'], [/чат-бот/i, 'чат-бот', 'помощник'], [/(?<![а-яёa-z0-9])стейджинг/i, 'стейджинг', 'стенд'],
+  [/(?<![а-яёa-z0-9])продакшен/i, 'продакшен', 'боевая среда'], [/искусственн[а-яё]+ интеллект/i, 'искусственный интеллект', 'нейросеть'],
+  [/(?<![а-яёa-z0-9])мои проекты/i, 'мои проекты', 'проекты'], [/(?<![а-яёa-z0-9])ваши проекты/i, 'ваши проекты', 'проекты'],
 ];
 const PLACEHOLDER_RE = /\b(TODO|FIXME|lorem ipsum)\b|заглушк|href="#"(?![^>]*data-)|\bвременно\b|\bпотом доделать\b/i;
 
@@ -158,7 +159,7 @@ function runStylelint(files, base) {
       if (!inScope(rel(f.source), w.line, base)) { legacy++; continue; }
       errors++;
       let rule = RULE_MAP[w.rule] || 'CD-7';
-      if (w.rule === 'declaration-property-value-disallowed-list' && /background-attachment/.test(w.text)) rule = 'UI-7';
+      if (w.rule === 'declaration-property-value-disallowed-list' && /property "background-attachment"/.test(w.text)) rule = 'UI-7';
       finding(rule, rule === 'UI-1' ? 'blocking' : 'major', `Stylelint: ${w.rule}`, rel(f.source), w.line, w.text);
     }
   }
@@ -166,16 +167,18 @@ function runStylelint(files, base) {
 }
 
 function checkHtml(files, all, baseArg) {
-  const html = (all ? fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.html')).map((f) => `public/${f}`) : files.filter((f) => /^public\/[^/]+\.html$/.test(f)));
-  if (!html.length) { check('html', 'skip', 'html в объёме нет'); return; }
+  const allHtml = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.html')).map((f) => `public/${f}`);
+  const html = all ? allHtml : files.filter((f) => /^public\/[^/]+\.html$/.test(f));
+  const assets = files.filter((x) => /^public\/[^/]+\.(css|js)$/.test(x));
+  if (!html.length && !assets.length) { check('html', 'skip', 'html, css и js в объёме нет'); return; }
   let bad = 0;
   const versions = {};
   for (const f of html) {
     const s = read(f);
     const isModule = /data-page="module"/.test(s);
-    if (!/boot\.js/.test(s)) { bad++; finding('UI-9', 'blocking', 'Страница без boot.js — тема и вид не применятся', f, 1, 'в <head> нет <script src="boot.js…">'); }
-    if (!/tokens\.css/.test(s)) { bad++; finding('UI-1', 'major', 'Страница без tokens.css', f, 1, 'нет <link rel="stylesheet" href="tokens.css…">'); }
-    if (isModule && !/shell\.js/.test(s)) { bad++; finding('UI-18', 'major', 'Страница-модуль без общего каркаса shell.js', f, 1, 'data-page="module", но shell.js не подключён'); }
+    if (!/<script[^>]+src="boot\.js/.test(s)) { bad++; finding('UI-9', 'blocking', 'Страница без boot.js — тема и вид не применятся', f, 1, 'в <head> нет <script src="boot.js…">'); }
+    if (!/<link[^>]+href="tokens\.css/.test(s)) { bad++; finding('UI-1', 'major', 'Страница без tokens.css', f, 1, 'нет <link rel="stylesheet" href="tokens.css…">'); }
+    if (isModule && !/<script[^>]+src="shell\.js/.test(s)) { bad++; finding('UI-18', 'major', 'Страница-модуль без общего каркаса shell.js', f, 1, 'data-page="module", но shell.js не подключён'); }
     if (isModule && !/<header[^>]*class="[^"]*(glass-bar|toolbar)[^"]*"/.test(s)) { bad++; finding('UI-5', 'major', 'Шапка модуля не общая (.glass-bar/.toolbar)', f, 1, 'нет <header class="… glass-bar"> или .toolbar'); }
     for (const m of s.matchAll(/(?:href|src)="([a-z0-9_.-]+\.(?:css|js))\?v=(\d+)"/gi)) {
       (versions[m[1]] = versions[m[1]] || {})[m[2]] = (versions[m[1]][m[2]] || []).concat(f);
@@ -188,9 +191,9 @@ function checkHtml(files, all, baseArg) {
   }
   // UI-11: css/js изменён, а версия в html — нет
   const base = baseArg || git(['merge-base', 'HEAD', 'origin/main']) || '';
-  for (const f of files.filter((x) => /^public\/[^/]+\.(css|js)$/.test(x))) {
+  for (const f of assets) {
     const asset = path.basename(f);
-    const refs = html.filter((h) => read(h).includes(`${asset}?v=`));
+    const refs = allHtml.filter((h) => read(h).includes(`${asset}?v=`));
     if (!refs.length || !base) continue;
     const was = git(['show', `${base}:${refs[0]}`]);
     const now = read(refs[0]);
@@ -199,7 +202,7 @@ function checkHtml(files, all, baseArg) {
     const assetWas = git(['show', `${base}:${f}`]);
     if (assetWas && assetWas !== read(f) && vWas === vNow) { bad++; finding('UI-11', 'major', `${asset} изменён, а ?v= в html не поднят`, refs[0], null, `v=${vNow} и в базе, и сейчас`); }
   }
-  check('html', bad ? 'fail' : 'pass', `${html.length} страниц, замечаний ${bad}`);
+  check('html', bad ? 'fail' : 'pass', `${html.length} страниц, ${assets.length} css/js, замечаний ${bad}`);
 }
 
 function checkTokens() {
@@ -228,7 +231,9 @@ function textsOf(file, s) {
   // тексты интерфейса: текстовые узлы html, атрибуты placeholder/title/aria-label, строковые литералы js (без комментариев)
   const out = [];
   if (file.endsWith('.html')) {
-    const body = s.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+    // вырезаемые блоки заменяются тем же числом переводов строки — номера строк не сдвигаются
+    const blank = (m) => m.replace(/[^\n]/g, '');
+    const body = s.replace(/<script[\s\S]*?<\/script>/g, blank).replace(/<style[\s\S]*?<\/style>/g, blank).replace(/<!--[\s\S]*?-->/g, blank);
     body.split('\n').forEach((line, i) => {
       const text = line.replace(/<[^>]+>/g, ' ');
       for (const m of line.matchAll(/(?:placeholder|title|aria-label|alt)="([^"]*)"/g)) out.push([i + 1, m[1]]);
@@ -254,7 +259,7 @@ function checkGlossary(files, base) {
       for (const [re, bad, good] of GLOSSARY_DENY) {
         if (re.test(low)) { hits++; if (hits <= 60) finding('TX-3', f.startsWith('prompts/') ? 'nit' : 'major', `Слово не из словаря: «${bad}» → «${good}»`, f, line, text.trim().slice(0, 160)); }
       }
-      if (/(^|[\s>])мы\s/.test(low) && !f.startsWith('prompts/')) { hits++; if (hits <= 60) finding('TX-4', 'nit', 'Обращение «мы» в тексте интерфейса', f, line, text.trim().slice(0, 160)); }
+      if (/(^|[\s>«(])мы[\s,.!?»]/.test(low) && !f.startsWith('prompts/')) { hits++; if (hits <= 60) finding('TX-4', 'nit', 'Обращение «мы» в тексте интерфейса', f, line, text.trim().slice(0, 160)); }
     }
   }
   check('glossary', hits ? 'fail' : 'pass', `${targets.length} файлов, попаданий ${hits}`);

@@ -1,0 +1,27 @@
+{
+  "title": "Функция без паспорта",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { color: var(--text-2); }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "feature": "probe",
+  "expect": {
+    "rules": [
+      "PD-1"
+    ],
+    "levels": {
+      "PD-1": "blocking"
+    },
+    "verdict": "red"
+  }
+}

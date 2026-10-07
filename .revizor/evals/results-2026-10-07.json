@@ -1,0 +1,1054 @@
+{
+  "head": "aec409ce5e9807ba6454f93db1d947d0ea1b43a3",
+  "createdAt": "2026-10-07T14:11:45.087Z",
+  "results": [
+    {
+      "task": "01-css-hex-color",
+      "title": "CSS: цвет значением вместо токена",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-1:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "UI-1"
+        ],
+        "levels": {
+          "UI-1": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:fail",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "02-css-transition-all",
+      "title": "CSS: transition: all",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-15:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-15"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:fail",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "03-css-bg-attachment",
+      "title": "CSS: background-attachment: fixed",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-2:nit",
+        "UI-7:major"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-7"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:fail",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "04-css-font-literal",
+      "title": "CSS: font-family литералом",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-16:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-16"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:fail",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "05-page-no-boot",
+      "title": "Страница без boot.js и tokens.css",
+      "status": "pass",
+      "found": [
+        "UI-1:major",
+        "UI-2:nit",
+        "UI-9:blocking"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "UI-9",
+          "UI-1"
+        ],
+        "levels": {
+          "UI-9": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:fail",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "06-module-no-shell",
+      "title": "Модуль без каркаса shell.js и общей шапки",
+      "status": "pass",
+      "found": [
+        "UI-18:major",
+        "UI-2:nit",
+        "UI-5:major"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-18",
+          "UI-5"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:fail",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "07-css-no-version-bump",
+      "title": "CSS изменён, ?v= не поднят",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-11"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "08-glossary-word",
+      "title": "Текст интерфейса со словом не из словаря",
+      "status": "pass",
+      "found": [
+        "TX-3:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "TX-3"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:fail",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "09-placeholder-todo",
+      "title": "Заглушка TODO в интерфейсе",
+      "status": "pass",
+      "found": [
+        "RL-3:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "RL-3"
+        ],
+        "levels": {
+          "RL-3": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:fail",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "10-breakpoint-off-list",
+      "title": "Точка перелома вне списка CH-09",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-2:nit",
+        "UI-3:major"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-3"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:fail",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:fail",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "11-skill-bad-description",
+      "title": "Скил с плохим именем и длинным описанием",
+      "status": "pass",
+      "found": [
+        "AG-6:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "AG-6"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:skip",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:fail",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "12-review-agent-with-write",
+      "title": "Проверяющий субагент получил право записи",
+      "status": "pass",
+      "found": [
+        "AG-10:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "AG-10"
+        ],
+        "levels": {
+          "AG-10": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:skip",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:fail",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "13-bad-commit-message",
+      "title": "Коммит не по формату тип(область): описание",
+      "status": "pass",
+      "found": [
+        "CD-9:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "CD-9"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:fail",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "14-failing-test",
+      "title": "Тест модуля падает",
+      "status": "pass",
+      "found": [
+        "CD-8:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "CD-8"
+        ],
+        "levels": {
+          "CD-8": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:fail",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:skip",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "15-passport-missing",
+      "title": "Функция без паспорта",
+      "status": "pass",
+      "found": [
+        "PD-1:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "PD-1"
+        ],
+        "levels": {
+          "PD-1": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:fail",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "16-passport-template-left",
+      "title": "Паспорт с незаполненными полями шаблона",
+      "status": "pass",
+      "found": [
+        "PD-1:major",
+        "PD-2:blocking",
+        "PD-3:blocking",
+        "PD-5:blocking",
+        "RL-5:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [
+        "PD-3 Раздел 3 паспорта не заполнен",
+        "PD-5 Раздел 11 паспорта не заполнен",
+        "RL-5 Раздел 12 паспорта не заполнен"
+      ],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "PD-1",
+          "PD-2"
+        ],
+        "levels": {
+          "PD-2": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:skip",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:fail",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "17-eslint-error",
+      "title": "JS с var и неопределённой переменной",
+      "status": "pass",
+      "found": [
+        "CD-7:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "CD-7"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:fail",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "18-claude-md-too-long",
+      "title": "CLAUDE.md длиннее 200 строк",
+      "status": "pass",
+      "found": [
+        "CD-15:major",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "CD-15"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:skip",
+        "tokens:pass",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:fail"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "19-token-sat-and-dark",
+      "title": "Токены: насыщенность стекла выше нормы и пропал тёмный вариант",
+      "status": "pass",
+      "found": [
+        "UI-11:major",
+        "UI-2:major",
+        "UI-8:major"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "yellow",
+      "expect": {
+        "rules": [
+          "UI-8",
+          "UI-2"
+        ],
+        "verdict": "yellow"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:fail",
+        "tokens:fail",
+        "glossary:skip",
+        "placeholders:skip",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "20-small-targets",
+      "title": "Кнопки меньше 24 px (снимки)",
+      "status": "pass",
+      "found": [
+        "AX-1:blocking",
+        "AX-2:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [
+        "AX-1 axe: color-contrast (serious) на 320/light/loaded",
+        "AX-1 axe: color-contrast (serious) на 768/light/loaded",
+        "AX-1 axe: color-contrast (serious) на 1440/light/loaded"
+      ],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "AX-2"
+        ],
+        "levels": {
+          "AX-2": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass",
+        "CH-06:pass",
+        "screens:pass",
+        "axe:fail",
+        "CH-02:fail",
+        "CH-04:pass",
+        "CH-12:pass"
+      ],
+      "seconds": 14
+    },
+    {
+      "task": "21-overflow-320",
+      "title": "Горизонтальная прокрутка на 320 px (снимки)",
+      "status": "pass",
+      "found": [
+        "AX-1:blocking",
+        "AX-2:blocking",
+        "AX-4:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [
+        "AX-2 Цели меньше 44×44 px на 320 (loaded)",
+        "AX-1 axe: color-contrast (serious) на 320/light/loaded",
+        "AX-2 Цели меньше 44×44 px на 768 (loaded)",
+        "AX-1 axe: color-contrast (serious) на 768/light/loaded",
+        "AX-1 axe: color-contrast (serious) на 1440/light/loaded",
+        "AX-2 Цели меньше 44×44 px на 320 (loaded)",
+        "AX-2 Цели меньше 44×44 px на 768 (loaded)"
+      ],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "AX-4"
+        ],
+        "levels": {
+          "AX-4": "blocking"
+        },
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass",
+        "CH-06:pass",
+        "screens:pass",
+        "axe:fail",
+        "CH-02:fail",
+        "CH-04:fail",
+        "CH-12:pass"
+      ],
+      "seconds": 14
+    },
+    {
+      "task": "22-icon-button-no-name",
+      "title": "Кнопка-значок без имени (axe, снимки)",
+      "status": "pass",
+      "found": [
+        "AX-1:blocking",
+        "AX-2:blocking",
+        "AX-7:blocking",
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [
+        "AX-2 Цели меньше 44×44 px на 320 (loaded)",
+        "AX-1 axe: color-contrast (serious) на 320/light/loaded",
+        "AX-2 Цели меньше 44×44 px на 768 (loaded)",
+        "AX-1 axe: color-contrast (serious) на 768/light/loaded",
+        "AX-1 axe: color-contrast (serious) на 1440/light/loaded",
+        "AX-2 Цели меньше 44×44 px на 320 (loaded)",
+        "AX-2 Цели меньше 44×44 px на 768 (loaded)"
+      ],
+      "verdict": "red",
+      "expect": {
+        "rules": [
+          "AX-7"
+        ],
+        "verdict": "red"
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass",
+        "CH-06:pass",
+        "screens:pass",
+        "axe:fail",
+        "CH-02:fail",
+        "CH-04:pass",
+        "CH-12:pass"
+      ],
+      "seconds": 14
+    },
+    {
+      "task": "23-clean-css-tokens",
+      "title": "Чисто: CSS только токенами, версия поднята",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "24-clean-js",
+      "title": "Чисто: JS с понятным именем, версия поднята",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "25-clean-text",
+      "title": "Чисто: текст по словарю",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:skip",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:skip",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "26-clean-breakpoint",
+      "title": "Чисто: точка перелома из списка",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "27-clean-commit",
+      "title": "Чисто: коммит по формату",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "28-clean-passport",
+      "title": "Чисто: заполненный паспорт",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:pass",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    },
+    {
+      "task": "29-clean-generator",
+      "title": "Чисто: заготовка генератора new-feature.js",
+      "status": "pass",
+      "found": [
+        "UI-2:nit"
+      ],
+      "missing": [],
+      "noise": [],
+      "verdict": "green",
+      "expect": {
+        "clean": true
+      },
+      "notes": [],
+      "checks": [
+        "tests:skip",
+        "eslint:pass",
+        "stylelint:pass",
+        "html:pass",
+        "tokens:pass",
+        "glossary:pass",
+        "placeholders:pass",
+        "commits:pass",
+        "skills:pass",
+        "passport:skip",
+        "CH-09:pass",
+        "CD-15:pass"
+      ],
+      "seconds": 1
+    }
+  ]
+}

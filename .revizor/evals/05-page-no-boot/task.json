@@ -1,0 +1,20 @@
+{
+  "title": "Страница без boot.js и tokens.css",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/probe.html",
+      "write": "<!DOCTYPE html>\n<html lang=\"ru\"><head><meta charset=\"UTF-8\"><title>Проба — Enso-nexus</title>\n<link rel=\"stylesheet\" href=\"styles.css?v=61\"></head>\n<body><main class=\"content\"><h1>Проба</h1><p>Страница без подключения темы и токенов.</p></main></body></html>\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-9",
+      "UI-1"
+    ],
+    "levels": {
+      "UI-9": "blocking"
+    },
+    "verdict": "red"
+  }
+}

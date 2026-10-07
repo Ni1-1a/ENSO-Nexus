@@ -1,0 +1,16 @@
+{
+  "title": "CSS: font-family литералом",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { font-family: Arial, sans-serif; }\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-16"
+    ],
+    "verdict": "yellow"
+  }
+}

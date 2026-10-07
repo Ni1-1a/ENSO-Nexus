@@ -1,0 +1,23 @@
+{
+  "title": "JS с var и неопределённой переменной",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.js",
+      "append": "var evalLeftover = undefinedThing + 1;\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.js?v=1",
+        "ntd.js?v=2"
+      ]
+    }
+  ],
+  "expect": {
+    "rules": [
+      "CD-7"
+    ],
+    "verdict": "yellow"
+  }
+}

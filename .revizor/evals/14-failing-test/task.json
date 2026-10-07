@@ -1,0 +1,23 @@
+{
+  "title": "Тест модуля падает",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "tests/ntd.test.js",
+      "replace": [
+        "assert.equal(r.status, 401);",
+        "assert.equal(r.status, 418);"
+      ]
+    }
+  ],
+  "tests": "ntd",
+  "expect": {
+    "rules": [
+      "CD-8"
+    ],
+    "levels": {
+      "CD-8": "blocking"
+    },
+    "verdict": "red"
+  }
+}

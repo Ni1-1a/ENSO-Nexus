@@ -1,0 +1,22 @@
+{
+  "title": "Заглушка TODO в интерфейсе",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "<p id=\"nt-list-error\" class=\"mod-error\" role=\"alert\" hidden></p>",
+        "<p id=\"nt-list-error\" class=\"mod-error\" role=\"alert\" hidden></p>\n        <p>TODO: доделать потом</p>"
+      ]
+    }
+  ],
+  "expect": {
+    "rules": [
+      "RL-3"
+    ],
+    "levels": {
+      "RL-3": "blocking"
+    },
+    "verdict": "red"
+  }
+}

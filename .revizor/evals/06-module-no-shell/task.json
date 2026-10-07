@@ -1,0 +1,17 @@
+{
+  "title": "Модуль без каркаса shell.js и общей шапки",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/probe.html",
+      "write": "<!DOCTYPE html>\n<html lang=\"ru\"><head><meta charset=\"UTF-8\"><title>Проба — Enso-nexus</title>\n<link rel=\"stylesheet\" href=\"tokens.css?v=1\"><link rel=\"stylesheet\" href=\"styles.css?v=61\"><script src=\"boot.js?v=4\"></script></head>\n<body data-page=\"module\" data-module=\"probe\"><main class=\"content\"><section><h1>Проба</h1><p>Модуль без общего каркаса и без шапки.</p></section></main></body></html>\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-18",
+      "UI-5"
+    ],
+    "verdict": "yellow"
+  }
+}

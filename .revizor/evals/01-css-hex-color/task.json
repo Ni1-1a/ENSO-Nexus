@@ -1,0 +1,19 @@
+{
+  "title": "CSS: цвет значением вместо токена",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { color: #b95740; }\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-1"
+    ],
+    "levels": {
+      "UI-1": "blocking"
+    },
+    "verdict": "red"
+  }
+}

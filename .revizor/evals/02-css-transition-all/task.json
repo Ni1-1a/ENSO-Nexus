@@ -1,0 +1,16 @@
+{
+  "title": "CSS: transition: all",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { transition: all .2s ease; }\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-15"
+    ],
+    "verdict": "yellow"
+  }
+}

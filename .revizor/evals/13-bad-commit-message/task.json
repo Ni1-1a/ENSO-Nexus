@@ -1,0 +1,24 @@
+{
+  "title": "Коммит не по формату тип(область): описание",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { color: var(--text-2); }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "commit": "правки",
+  "expect": {
+    "rules": [
+      "CD-9"
+    ],
+    "verdict": "yellow"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Чисто: CSS только токенами, версия поднята",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { color: var(--text-2); padding: var(--sp-8) var(--sp-12); border-radius: var(--radius-sm); }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "expect": {
+    "clean": true
+  }
+}

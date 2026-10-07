@@ -1,0 +1,16 @@
+{
+  "title": "Точка перелома вне списка CH-09",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": "@media (max-width: 900px) { .nt-opts { display: block; } }\n"
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-3"
+    ],
+    "verdict": "yellow"
+  }
+}

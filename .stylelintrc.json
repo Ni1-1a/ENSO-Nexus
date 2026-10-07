@@ -38,7 +38,6 @@
         ]
       },
       {
-        "message": "transition: all и background-attachment: fixed запрещены (UI-7, UI-15, CH-12)",
         "severity": "error"
       }
     ],

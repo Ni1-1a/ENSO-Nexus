@@ -1,0 +1,27 @@
+{
+  "title": "Токены: насыщенность стекла выше нормы и пропал тёмный вариант",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/tokens.css",
+      "replace": [
+        "--glass-sat: 1.45;",
+        "--glass-sat: 1.8;"
+      ]
+    },
+    {
+      "file": "public/tokens.css",
+      "replace": [
+        ":root[data-theme=\"dark\"] {\n  --accent: #d0715a;\n  --accent-press: #db8069;\n  --accent-contrast: #26211b;\n  --progress-tail: #b05a44;\n  --data: #7fa0bf;\n  --green: #7fa97f;\n  --orange: #cc9a55;\n  --red: #cf7259;",
+        ":root[data-theme=\"dark\"] {\n  --accent: #d0715a;\n  --accent-press: #db8069;\n  --accent-contrast: #26211b;\n  --progress-tail: #b05a44;\n  --data: #7fa0bf;\n  --green: #7fa97f;\n  --orange: #cc9a55;"
+      ]
+    }
+  ],
+  "expect": {
+    "rules": [
+      "UI-8",
+      "UI-2"
+    ],
+    "verdict": "yellow"
+  }
+}

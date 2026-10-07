@@ -1,0 +1,21 @@
+{
+  "title": "Чисто: коммит по формату",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-eval { margin-top: var(--sp-8); }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "commit": "fix(ntd): отступ подсказки по шкале --sp-* [UI-3]",
+  "expect": {
+    "clean": true
+  }
+}

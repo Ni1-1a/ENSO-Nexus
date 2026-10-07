@@ -1,0 +1,22 @@
+{
+  "title": "Кнопка-значок без имени (axe, снимки)",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "<button id=\"nt-ask\" class=\"btn btn-primary\" type=\"button\">Спросить</button>",
+        "<button id=\"nt-ask\" class=\"btn btn-primary\" type=\"button\">Спросить</button>\n            <button class=\"icon-btn\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 4l16 16\"/></svg></button>"
+      ]
+    }
+  ],
+  "screens": [
+    "ntd.html"
+  ],
+  "expect": {
+    "rules": [
+      "AX-7"
+    ],
+    "verdict": "red"
+  }
+}

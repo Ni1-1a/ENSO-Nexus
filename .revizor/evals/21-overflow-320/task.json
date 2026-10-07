@@ -1,0 +1,29 @@
+{
+  "title": "Горизонтальная прокрутка на 320 px (снимки)",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".nt-ask { min-width: 700px; }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "screens": [
+    "ntd.html"
+  ],
+  "expect": {
+    "rules": [
+      "AX-4"
+    ],
+    "levels": {
+      "AX-4": "blocking"
+    },
+    "verdict": "red"
+  }
+}

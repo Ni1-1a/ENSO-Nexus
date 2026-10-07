@@ -1,0 +1,29 @@
+{
+  "title": "Кнопки меньше 24 px (снимки)",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.css",
+      "append": ".btn { min-height: 0 !important; height: 18px !important; padding: 0 4px !important; font-size: 10px !important; line-height: 18px !important; }\n"
+    },
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "ntd.css?v=1",
+        "ntd.css?v=2"
+      ]
+    }
+  ],
+  "screens": [
+    "ntd.html"
+  ],
+  "expect": {
+    "rules": [
+      "AX-2"
+    ],
+    "levels": {
+      "AX-2": "blocking"
+    },
+    "verdict": "red"
+  }
+}

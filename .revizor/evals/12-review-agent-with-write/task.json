@@ -1,0 +1,22 @@
+{
+  "title": "Проверяющий субагент получил право записи",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": ".claude/agents/revizor-review.md",
+      "replace": [
+        "tools: Read, Grep, Glob, Bash\n",
+        "tools: Read, Grep, Glob, Bash, Write\n"
+      ]
+    }
+  ],
+  "expect": {
+    "rules": [
+      "AG-10"
+    ],
+    "levels": {
+      "AG-10": "blocking"
+    },
+    "verdict": "red"
+  }
+}

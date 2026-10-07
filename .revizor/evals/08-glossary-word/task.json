@@ -1,0 +1,19 @@
+{
+  "title": "Текст интерфейса со словом не из словаря",
+  "mode": "feature-check",
+  "edits": [
+    {
+      "file": "public/ntd.html",
+      "replace": [
+        "<p id=\"nt-list-error\" class=\"mod-error\" role=\"alert\" hidden></p>",
+        "<p id=\"nt-list-error\" class=\"mod-error\" role=\"alert\" hidden></p>\n        <p class=\"hint\">Пользователь не найден — обратитесь к администратору</p>"
+      ]
+    }
+  ],
+  "expect": {
+    "rules": [
+      "TX-3"
+    ],
+    "verdict": "yellow"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Чисто: заготовка генератора new-feature.js",
+  "mode": "feature-check",
+  "run": [
+    "node scripts/new-feature.js probe \"Проба генератора\" --owner \"Иванов Иван\""
+  ],
+  "expect": {
+    "clean": true
+  }
+}
