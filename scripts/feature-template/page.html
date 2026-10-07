@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__NAME__ — Enso-nexus</title>
+  <meta name="description" content="__NAME__: модуль платформы Enso-nexus">
+  <meta name="theme-color" content="#f3efe6">
+  <link rel="stylesheet" href="tokens.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=60">
+  <link rel="stylesheet" href="mod.css?v=7">
+  <link rel="stylesheet" href="shell.css?v=12">
+  <link rel="stylesheet" href="__SLUG__.css?v=1">
+  <script src="boot.js?v=4"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23F3EFE6' stroke='%23D8D0C0' stroke-width='2'/><path d='M30 15h32l14 14v56H30z' fill='none' stroke='%23B95740' stroke-width='6' stroke-linejoin='round'/><path d='M62 15v14h14' fill='none' stroke='%23B95740' stroke-width='5'/></svg>">
+</head>
+<body data-page="module" data-module="__SLUG__">
+  <div class="shell" id="shell">
+    <!-- Хром платформы (капсула или панель проектов, навигация по модулям,
+         человек, нейросеть) строит общий shell.js (UI-18) -->
+    <div id="chrome"></div>
+    <main class="content" id="content">
+      <section id="__SLUG__-screen" class="mod-screen active" aria-label="__NAME__">
+        <header class="toolbar">
+          <h1>__NAME__</h1>
+          <p class="toolbar-note">Одно предложение: что делает модуль и что получает инженер. Заполняется из раздела 2 паспорта.</p>
+        </header>
+
+        <!-- ══════════ Форма: создать запись ══════════ -->
+        <div class="card" id="__SLUG__-form-card">
+          <h2>Новая запись</h2>
+          <div class="field">
+            <label for="__SLUG__-title">Название</label>
+            <input id="__SLUG__-title" type="text" maxlength="200" placeholder="Например: корпус 2, раздел АР">
+            <p class="hint">Коротко, как в списке проекта. Подсказка показывает формат (TX-9).</p>
+          </div>
+          <div class="mod-bar">
+            <button id="__SLUG__-create" class="btn btn-primary" type="button">Создать</button>
+            <span id="__SLUG__-ai-note" class="hint"></span>
+          </div>
+          <!-- состояние «ошибка»: рядом с полем, говорит, что сделать (TX-2) -->
+          <p id="__SLUG__-form-error" class="mod-error" role="alert" hidden></p>
+        </div>
+
+        <!-- ══════════ Открытая запись: загрузка, ошибка, успех ══════════ -->
+        <div id="__SLUG__-item" hidden>
+          <div class="card" id="__SLUG__-item-card">
+            <div class="mod-run-head">
+              <h2 id="__SLUG__-item-title"></h2>
+              <span id="__SLUG__-item-status" class="findings-counts"></span>
+            </div>
+            <p id="__SLUG__-item-meta" class="toolbar-sub"></p>
+            <!-- состояние «загрузка»: подпись видна, пустого экрана нет (UI-12, CH-11) -->
+            <p id="__SLUG__-item-progress" class="hint" aria-live="polite" hidden></p>
+            <!-- состояние «ошибка» -->
+            <p id="__SLUG__-item-error" class="mod-error" role="alert" hidden></p>
+            <!-- состояние «успех» -->
+            <div id="__SLUG__-item-body" class="__SLUG__-result" hidden></div>
+          </div>
+          <div class="mod-bar">
+            <button id="__SLUG__-back" class="btn btn-quiet btn-sm" type="button">К списку</button>
+            <span class="mod-spacer"></span>
+            <button id="__SLUG__-delete" class="btn btn-danger btn-sm" type="button" hidden>Удалить запись</button>
+          </div>
+        </div>
+
+        <!-- ══════════ Список записей проекта ══════════ -->
+        <div class="mod-bar mod-bar-section">
+          <h2 class="section-h2">Записи проекта</h2>
+        </div>
+        <p class="h2-note">Все записи этого проекта, новые сверху. Откройте любую, чтобы вернуться к результату.</p>
+        <div id="__SLUG__-list" class="mod-grid" aria-live="polite"></div>
+        <!-- состояние «пусто»: что сделать дальше (TX-8) -->
+        <p id="__SLUG__-list-empty" class="empty-state" hidden>Записей в этом проекте ещё не было. Создайте первую в форме выше.</p>
+        <p id="__SLUG__-list-error" class="mod-error" role="alert" hidden></p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ══════════ Вход — тот же, что на главной ══════════ -->
+  <div id="auth-screen" class="auth" data-state="enter" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <div class="auth-sheet">
+      <div class="auth-mark" aria-hidden="true">
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M20 33 L78 23 L82 71 L25 80 Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="42" y="45" width="27" height="20" stroke="currentColor" stroke-width="4"/>
+          <path d="M28 41 L73 33" stroke="currentColor" stroke-width="3.5" stroke-dasharray="7 5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 id="auth-title" class="auth-title">Enso-nexus</h1>
+      <p class="auth-sub">Модуль «__NAME__»</p>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <label class="auth-field">
+          <span>Фамилия</span>
+          <input id="auth-last" type="text" name="lastName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+        </label>
+        <label class="auth-field">
+          <span>Имя</span>
+          <input id="auth-first" type="text" name="firstName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+        </label>
+        <p id="auth-error" class="auth-error" role="alert" hidden></p>
+        <button id="auth-submit" class="btn btn-primary auth-submit" type="submit">Войти на платформу</button>
+        <p id="auth-mode-note" class="auth-note"></p>
+      </form>
+
+      <div class="auth-pending">
+        <h2>Заявка отправлена</h2>
+        <p>Имя <b id="auth-pending-name"></b> добавлено в список заявок.
+           Доступ откроется, когда владелец платформы одобрит запись.</p>
+        <div class="auth-actions">
+          <button id="auth-recheck" class="btn btn-primary btn-sm" type="button">Проверить снова</button>
+          <button id="auth-another" class="btn btn-quiet btn-sm" type="button">Другое имя</button>
+        </div>
+      </div>
+
+      <div class="auth-fail">
+        <h2>Сервер не отвечает</h2>
+        <p>Скорее всего, компьютер с платформой выключен. Попробуйте ещё раз через минуту.</p>
+        <div class="auth-actions">
+          <button id="auth-retry" class="btn btn-primary btn-sm" type="button">Повторить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script src="auth.js?v=5"></script>
+  <script src="shell.js?v=11"></script>
+  <!-- обсуждение выделенного фрагмента: общее для всех страниц -->
+  <script src="frag-chat.js?v=4"></script>
+  <script src="__SLUG__.js?v=1"></script>
+</body>
+</html>

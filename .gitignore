@@ -28,3 +28,9 @@ users.json.bak
 
 # резервные копии scripts/backup.sh
 backups/
+
+# ревизор: отчёты .revizor/reports/ коммитятся (их читают хуки), артефакты прогонов — нет
+.revizor/screens/
+.revizor/lighthouse/
+.revizor/draft-*.json
+.revizor/audit-checks.json

@@ -1,0 +1,173 @@
+{
+  "extends": "stylelint-config-standard",
+  "ignoreFiles": [
+    "node_modules/**",
+    "public/vendor/**",
+    ".revizor/**"
+  ],
+  "rules": {
+    "color-no-hex": [
+      true,
+      {
+        "message": "Цвет только токеном var(--…) (UI-1, CH-08)",
+        "severity": "error"
+      }
+    ],
+    "function-disallowed-list": [
+      [
+        "rgb",
+        "rgba",
+        "hsl",
+        "hsla"
+      ],
+      {
+        "message": "Цвет только токеном var(--…) (UI-1, CH-08)",
+        "severity": "error"
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      {
+        "transition": [
+          "/(^|\\s|,)all(\\s|$)/"
+        ],
+        "transition-property": [
+          "all"
+        ],
+        "background-attachment": [
+          "fixed"
+        ]
+      },
+      {
+        "message": "transition: all и background-attachment: fixed запрещены (UI-7, UI-15, CH-12)",
+        "severity": "error"
+      }
+    ],
+    "declaration-property-value-allowed-list": [
+      {
+        "font-family": [
+          "/^var\\(--font-/",
+          "inherit",
+          "monospace"
+        ]
+      },
+      {
+        "message": "font-family только через токен --font-* (UI-16)",
+        "severity": "error"
+      }
+    ],
+    "unit-allowed-list": [
+      [
+        "px",
+        "%",
+        "em",
+        "rem",
+        "ch",
+        "vh",
+        "vw",
+        "vmin",
+        "vmax",
+        "fr",
+        "deg",
+        "s",
+        "ms",
+        "dvh",
+        "svh",
+        "lvh"
+      ],
+      {
+        "severity": "error"
+      }
+    ],
+    "selector-class-pattern": null,
+    "selector-id-pattern": null,
+    "custom-property-pattern": null,
+    "keyframes-name-pattern": null,
+    "declaration-block-single-line-max-declarations": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "no-descending-specificity": null,
+    "color-function-notation": null,
+    "alpha-value-notation": null,
+    "number-max-precision": null,
+    "value-keyword-case": null,
+    "font-family-name-quotes": null,
+    "property-no-vendor-prefix": null,
+    "selector-not-notation": null,
+    "media-feature-range-notation": null,
+    "shorthand-property-no-redundant-values": null,
+    "comment-empty-line-before": null,
+    "rule-empty-line-before": null,
+    "declaration-empty-line-before": null,
+    "custom-property-empty-line-before": null,
+    "at-rule-empty-line-before": null,
+    "length-zero-no-unit": null,
+    "import-notation": null,
+    "selector-attribute-quotes": null,
+    "block-no-empty": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "color-no-invalid-hex": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "declaration-block-no-duplicate-properties": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "no-duplicate-selectors": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "property-no-unknown": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "unit-no-unknown": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "no-invalid-double-slash-comments": [
+      true,
+      {
+        "severity": "error"
+      }
+    ],
+    "no-duplicate-at-import-rules": [
+      true,
+      {
+        "severity": "error"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "public/tokens.css"
+      ],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null,
+        "declaration-property-value-allowed-list": null
+      }
+    }
+  ],
+  "defaultSeverity": "warning"
+}

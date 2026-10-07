@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "enso-nexus/revizor/report/1.0.0",
+  "title": "Отчёт ревизора Enso-nexus",
+  "description": "JSON по фиксированной схеме для хука и скриптов (ТЗ, раздел 3). Markdown для людей рендерится из него скриптом scripts/revizor/report.js. Версия схемы 1.0.0 (07.10.2026).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "mode", "verdict", "tree", "commit", "feature", "policyVersion", "createdAt", "round", "findings", "checks", "summary"],
+  "properties": {
+    "schema": { "const": "enso-nexus/revizor/report/1.0.0" },
+    "mode": { "enum": ["feature-brief", "feature-check", "release-gate", "platform-audit", "signature-ideas"] },
+    "verdict": { "enum": ["green", "yellow", "red", "none"], "description": "none — для режимов без вердикта (feature-brief, signature-ideas)" },
+    "tree": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "scripts/revizor/tree-hash.js для проверенного дерева" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$|^$" },
+    "branch": { "type": "string" },
+    "feature": { "type": "string", "description": "slug функции или «platform» для аудита" },
+    "passport": { "type": "string", "description": "путь к FEATURE.md или пустая строка" },
+    "policyVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "author": { "type": "string", "description": "кто запустил: человек или субагент" },
+    "round": { "type": "integer", "minimum": 1, "maximum": 3, "description": "номер круга «проверка → исправление»" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "rule", "level", "owner", "status", "title", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F-\\d{3}$" },
+          "rule": { "type": "string", "pattern": "^(PD|UI|AX|TX|CD|AG|SG|RL|LC)-\\d+$|^CH-\\d{2}$" },
+          "level": { "enum": ["blocking", "major", "nit"], "description": "Б, С, Р" },
+          "owner": { "enum": ["agent", "human"], "description": "agent — исправляет revizor-fix; human — продуктовое решение владельца (PD-6)" },
+          "status": { "enum": ["open", "fixed", "wontfix", "deferred"] },
+          "title": { "type": "string", "minLength": 5 },
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "evidence": { "type": "string", "minLength": 3, "description": "цитата, число, путь к снимку или вывод инструмента" },
+          "fix": { "type": "string", "description": "коммит с исправлением или что сделать" },
+          "source": { "enum": ["tool", "judgment"], "description": "инструмент или суждение модели (CD-16)" }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "description": "результаты программных проверок по CHECKS.md",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "status"],
+        "properties": {
+          "check": { "type": "string", "pattern": "^CH-\\d{2}$|^(PD|UI|AX|TX|CD|AG|SG|RL|LC)-\\d+$|^(tests|eslint|stylelint|axe|lighthouse|screens|passport|glossary|placeholders|commits|skills|html|tokens)$" },
+          "status": { "enum": ["pass", "fail", "skip", "warn"] },
+          "detail": { "type": "string" },
+          "artifacts": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "description": "вопросы владельцу (продуктовые развилки) — feature-brief и signature-ideas",
+      "items": { "type": "string" }
+    },
+    "summary": { "type": "string", "minLength": 10 },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blocking": { "type": "integer" }, "major": { "type": "integer" }, "nit": { "type": "integer" },
+        "human": { "type": "integer" }, "fixed": { "type": "integer" }
+      }
+    }
+  }
+}

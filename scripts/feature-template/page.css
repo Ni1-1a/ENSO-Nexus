@@ -1,0 +1,13 @@
+/* Модуль «__NAME__» — стили страницы ПОВЕРХ styles.css и mod.css.
+   Правило платформы: styles.css не трогаем; цвета, отступы и размеры —
+   только токены из tokens.css (UI-1, CH-08), тёмная тема подхватывается сама. */
+
+.__SLUG__-result { font-size: var(--fs-14); line-height: var(--lh-loose); }
+.__SLUG__-result p { margin: 0 0 var(--sp-10); }
+
+/* карточка записи в списке проекта */
+.__SLUG__-card-title { font-family: var(--font-display); font-size: var(--fs-15); margin: 0 0 var(--sp-4); }
+.__SLUG__-card-meta { font-size: var(--fs-12); color: var(--text-2); }
+.__SLUG__-status { display: inline-block; padding: 0 var(--sp-6); border-radius: var(--radius-pill); background: var(--fill); font-size: var(--fs-11); color: var(--text-2); }
+.__SLUG__-status[data-status="done"] { color: var(--green); }
+.__SLUG__-status[data-status="failed"] { color: var(--red); }
