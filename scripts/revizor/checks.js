@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const PX_SCALE = new Set([2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64]);
 const BREAKPOINTS = new Set([640, 800, 1100, 1440]);
 const COMMIT_RE = /^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|revert)(\([\wЀ-ӿ.-]+\))?!?: .+/;
-const COMMITS_SINCE = '2026-10-07';
+const COMMITS_SINCE = '2026-10-07 16:45'; // решение владельца 07.10.2026: формат с момента установки хуков
 // слова, которых в интерфейсе нет (GLOSSARY, столбец «Не говорим»); регистр не важен
 const GLOSSARY_DENY = [
   // \b в JS не знает кириллицы — границы слова через просмотр назад/вперёд
@@ -281,7 +281,7 @@ function checkPlaceholders(files, base) {
 function checkCommits(base) {
   // с --base проверяются коммиты base..HEAD; без неё — всё с даты ввода правила.
   // Голая дата в --since git читает как «сегодня» и ничего не отдаёт; нужна полночь явно
-  const log = base ? git(['log', `${base}..HEAD`, '--format=%h %s']) : git(['log', `--since=${COMMITS_SINCE} 00:00`, '--format=%h %s']);
+  const log = base ? git(['log', `${base}..HEAD`, '--format=%h %s']) : git(['log', `--since=${COMMITS_SINCE}`, '--format=%h %s']);
   if (!log) { check('commits', 'pass', base ? `коммитов после ${base} нет` : `коммитов с ${COMMITS_SINCE} нет`); return; }
   const bad = log.split('\n').filter((l) => !COMMIT_RE.test(l.slice(8)));
   for (const l of bad.slice(0, 20)) finding('CD-9', 'major', 'Сообщение коммита не по формату тип(область): описание', '', null, l);

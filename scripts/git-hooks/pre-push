@@ -1,0 +1,36 @@
+#!/bin/sh
+# Публикация — пуш на сервер (RL-1, CH-21): проходит только коммит, в котором
+# лежит отчёт ревизора .revizor/reports/<хеш дерева>.json с вердиктом green в
+# режиме release-gate. Заодно проверяются сообщения новых коммитов (CD-9, CH-17).
+# Пуш на другие remote (GitHub) не трогается. Обходится --no-verify; серверный
+# хук приёма — нет. Подключение: git config core.hooksPath scripts/git-hooks
+# (делает npm install через scripts/revizor/install-hooks.js).
+remote="$1"; url="$2"
+server=$(git config --get revizor.serverremote 2>/dev/null || echo vps)
+case "$remote" in
+  "$server") ;;
+  *) case "$url" in *"/opt/enso.git"*) ;; *) exit 0 ;; esac ;;
+esac
+root=$(git rev-parse --show-toplevel)
+zero=0000000000000000000000000000000000000000
+since="2026-10-07 16:45"
+fail=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  v=$(sh "$root/scripts/revizor/verdict-of.sh" "$local_sha" "$root/scripts/revizor")
+  verdict=${v%% *}; rest=${v#* }
+  case "$verdict" in
+    green) echo "✔ $remote_ref: отчёт ревизора зелёный (дерево ${rest%% *})" ;;
+    none) echo "✖ $remote_ref: нет отчёта .revizor/reports/${rest%% *}.json — запустите /release-gate и закоммитьте отчёт (RL-1)"; fail=1 ;;
+    *) echo "✖ $remote_ref: вердикт «$verdict» — публикация запрещена без зелёного (RL-2); $rest"; fail=1 ;;
+  esac
+  if [ "$remote_sha" = "$zero" ]; then range=$(git rev-list "$local_sha" --not --remotes="$remote" 2>/dev/null); else range=$(git rev-list "$remote_sha..$local_sha"); fi
+  for c in $range; do
+    d=$(git show -s --format=%ci "$c"); [ "$d" \< "$since" ] && continue
+    subj=$(git show -s --format=%s "$c")
+    printf '%s\n' "$subj" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|revert)(\([^)]+\))?!?: .+' \
+      || { echo "✖ коммит $(printf '%s' "$c" | cut -c1-7): «$subj» — нужен формат тип(область): описание (CD-9)"; fail=1; }
+  done
+done
+[ $fail -eq 0 ] || echo "Пуш на сервер отклонён. Снять блокировку может только владелец платформы — с записью в раздел 13 паспорта (RL-10)."
+exit $fail

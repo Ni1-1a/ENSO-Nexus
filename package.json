@@ -11,7 +11,11 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "dev": "node --env-file-if-exists=.env --watch server/index.js",
     "test:e2e": "node --test tests/e2e.test.js",
-    "kb:index": "node --env-file-if-exists=.env scripts/kb-index.js"
+    "kb:index": "node --env-file-if-exists=.env scripts/kb-index.js",
+    "prepare": "node scripts/revizor/install-hooks.js",
+    "lint": "eslint server public scripts tests && stylelint \"public/*.css\"",
+    "revizor:check": "node scripts/revizor/checks.js",
+    "revizor:evals": "node scripts/revizor/evals.js"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Сообщение коммита — «тип(область): описание» (CD-9, CH-17). Блокирует коммит
+# с неверной первой строкой; обход — git commit --no-verify (пуш на сервер его
+# всё равно отклонит).
+first=$(sed -n '1p' "$1")
+case "$first" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;;
+esac
+printf '%s\n' "$first" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|revert)(\([^)]+\))?!?: .+' && exit 0
+cat >&2 <<MSG
+✖ Сообщение коммита не по формату (CD-9): «$first»
+  Нужно: тип(область): описание — например, fix(ntd): контраст подсказки через --text-2 [AX-1]
+  Типы: feat fix docs style refactor perf test build chore ci revert. Область — slug модуля или часть платформы.
+MSG
+exit 1

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Хук приёма на сервере (bare-репозиторий /opt/enso.git, пользователь enso).
+# Пуш любой ветки принимается только если в принимаемом коммите лежит отчёт
+# ревизора .revizor/reports/<хеш дерева>.json с вердиктом green в режиме
+# release-gate (RL-1, CH-21), а новые коммиты подписаны по формату (CD-9).
+# Модель на сервере не запускается, ключи не нужны; обойти нельзя.
+# tree-hash.sh и verdict-of.sh лежат рядом в hooks/ (ставит install-server.sh).
+here=$(cd "$(dirname "$0")" && pwd)
+zero=0000000000000000000000000000000000000000
+since="2026-10-07 16:45"
+fail=0
+while read -r old new ref; do
+  [ "$new" = "$zero" ] && continue
+  case "$ref" in refs/heads/*) ;; *) continue ;; esac
+  v=$(sh "$here/verdict-of.sh" "$new" "$here")
+  verdict=${v%% *}; rest=${v#* }
+  case "$verdict" in
+    green) echo "✔ $ref: отчёт ревизора зелёный (дерево ${rest%% *})" ;;
+    none) echo "✖ $ref: нет отчёта .revizor/reports/${rest%% *}.json в коммите $(printf '%s' "$new" | cut -c1-7) — публикация без зелёного вердикта запрещена (RL-1)"; fail=1 ;;
+    *) echo "✖ $ref: вердикт «$verdict» — публикация запрещена (RL-2); $rest"; fail=1 ;;
+  esac
+  if [ "$old" = "$zero" ]; then range=$(git rev-list "$new" --not --all 2>/dev/null); else range=$(git rev-list "$old..$new"); fi
+  for c in $range; do
+    d=$(git show -s --format=%ci "$c"); [ "$d" \< "$since" ] && continue
+    subj=$(git show -s --format=%s "$c")
+    printf '%s\n' "$subj" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|revert)(\([^)]+\))?!?: .+' \
+      || { echo "✖ коммит $(printf '%s' "$c" | cut -c1-7): «$subj» — нужен формат тип(область): описание (CD-9)"; fail=1; }
+  done
+done
+[ $fail -eq 0 ] || echo "Пуш отклонён сервером. Серверный хук не обходится; снять блокировку может только владелец платформы (RL-10)."
+exit $fail

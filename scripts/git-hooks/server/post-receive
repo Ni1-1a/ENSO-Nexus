@@ -1,0 +1,24 @@
+#!/bin/sh
+# Выкладка после принятого пуша в main: checkout в /opt/enso, зависимости,
+# перезапуск службы. Другие ветки не выкладываются. Журнал — /opt/enso/logs/deploy.log.
+APP=/opt/enso
+REPO=/opt/enso.git
+LOG="$APP/logs/deploy.log"
+mkdir -p "$APP/logs"
+deployed=0
+while read -r old new ref; do
+  [ "$ref" = "refs/heads/main" ] || continue
+  deployed=1
+  {
+    echo "=== $(date '+%Y-%m-%d %H:%M:%S') выкладка $(printf '%s' "$new" | cut -c1-7) (было $(printf '%s' "$old" | cut -c1-7))"
+    unset GIT_DIR GIT_WORK_TREE
+    git --git-dir="$REPO" --work-tree="$APP" checkout -f main 2>&1
+    git --git-dir="$REPO" --work-tree="$APP" clean -fdq -e data -e .env -e node_modules -e logs -e users.json -e .ssh -e backups 2>&1
+    cd "$APP" && HOME="$APP" npm install --omit=dev --no-audit --no-fund 2>&1 | tail -3
+    sudo systemctl restart enso 2>&1 && echo "служба enso перезапущена" || echo "✖ перезапуск не удался"
+    sleep 2; sudo systemctl status enso --no-pager 2>&1 | sed -n '1,5p'
+  } >> "$LOG" 2>&1
+  tail -8 "$LOG"
+done
+[ $deployed -eq 1 ] || echo "ветка принята без выкладки: выкладывается только main"
+exit 0
