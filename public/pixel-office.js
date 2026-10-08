@@ -49,9 +49,10 @@
   /** Тост; ошибка не исчезает сама — закрывается нажатием (AX-8). */
   function toast(text, type = 'info') {
     const el = $('toast');
-    el.textContent = type === 'error' ? `${text} Нажмите, чтобы закрыть.` : text;
+    el.textContent = type === 'error' ? `${text} Закрыть — нажатием или клавишей Esc.` : text;
     el.dataset.type = type;
     el.hidden = false;
+    el.tabIndex = type === 'error' ? 0 : -1;
     clearTimeout(toastTimer);
     if (type !== 'error') toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
   }
@@ -103,15 +104,21 @@
     return keyWaiters;
   }
 
+  const NETWORK_DOWN = 'Сервер не отвечает. Повторите через минуту';
+  async function fetchOrDown(url, init) {
+    try { return await fetch(url, init); } catch (err) { if (err && err.name === 'AbortError') throw err; throw new Error(NETWORK_DOWN); }
+  }
+
   async function api(path, opts = {}, retry = true) {
-    const res = await fetch(`${API}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', ...accessHeaders(), ...(opts.headers || {}) }, cache: 'no-store' });
+    const res = await fetchOrDown(`${API}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', ...accessHeaders(), ...(opts.headers || {}) }, cache: 'no-store' });
     let body = null;
     try { body = await res.json(); } catch { body = {}; }
     if (res.status === 401 && body.needKey && retry) {
       await askKey(accessKey ? 'Ключ не подошёл — проверьте и введите снова.' : '');
       return api(path, opts, false);
     }
-    if (!res.ok) {
+    // ответ API всегда несёт ok: true; тело с error без ok — тоже отказ
+    if (!res.ok || (body && body.error && body.ok !== true)) {
       const err = new Error(body.error || `Сервер ответил ${res.status}`);
       err.status = res.status;
       throw err;
@@ -121,7 +128,7 @@
 
   /** POST с ответом-потоком событий: onEvent(name, data); отмена — signal. */
   async function streamPost(path, body, onEvent, signal) {
-    const res = await fetch(`${API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...accessHeaders() }, body: JSON.stringify(body), signal });
+    const res = await fetchOrDown(`${API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...accessHeaders() }, body: JSON.stringify(body), signal });
     if (!res.ok) {
       let data = {};
       try { data = await res.json(); } catch { data = {}; }
@@ -141,12 +148,12 @@
       while ((idx = buf.indexOf('\n\n')) >= 0) {
         const block = buf.slice(0, idx);
         buf = buf.slice(idx + 2);
-        const ev = /^event: (.+)$/m.exec(block);
+        const event = /^event: (.+)$/m.exec(block);
         const data = /^data: (.+)$/m.exec(block);
-        if (!ev || !data) continue;
+        if (!event || !data) continue;
         let parsed = null;
         try { parsed = JSON.parse(data[1]); } catch { parsed = null; }
-        if (parsed) onEvent(ev[1], parsed);
+        if (parsed) onEvent(event[1], parsed);
       }
     }
   }
@@ -157,11 +164,11 @@
   }
   function floorLabel(n) { return Number(n) === 0 ? 'Холл' : `Этаж ${n} · ${floorName(n)}`; }
 
-  function miniCanvas(agentId, st, size = 24) {
+  function miniCanvas(agentId, agentState, size = 24) {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
     c.style.width = `${size}px`; c.style.height = `${size}px`;
-    window.PixelSprites.drawPortrait(c, window.PixelSprites.character(agentId), { state: st });
+    window.PixelSprites.drawPortrait(c, window.PixelSprites.character(agentId), { state: agentState });
     c.setAttribute('aria-hidden', 'true');
     return c;
   }
@@ -193,7 +200,7 @@
     } catch (err) {
       $('po-loading').hidden = true;
       if (!quiet || !state.floors.length) {
-        $('po-error').textContent = `Здание не загрузилось: ${err.message}. Обновите страницу или повторите позже.`;
+        $('po-error').textContent = `Здание не загрузилось: ${err.message.replace(/\.$/, '')}. Обновите страницу или повторите позже.`;
         $('po-error').hidden = false;
       }
     }
@@ -589,15 +596,15 @@
         h('summary', { text: m.title }), h('pre', { text: m.text || '' })));
     }
     if (m.role === 'error') return h('li', { class: 'po-msg mod-error', 'data-role': 'event', role: 'alert', text: m.text });
-    const li = h('li', { class: 'po-msg', 'data-role': m.role });
-    if (m.role === 'assistant') li.append(h('span', { class: 'po-msg-label', text: m.label || (state.mode === 'help' ? 'Ответ нейросети (справка)' : 'Ответ агента') }));
-    li.append(h('span', { class: 'po-msg-text', text: m.text }));
+    const item = h('li', { class: 'po-msg', 'data-role': m.role });
+    if (m.role === 'assistant') item.append(h('span', { class: 'po-msg-label', text: m.label || (state.mode === 'help' ? 'Ответ нейросети (справка)' : 'Ответ агента') }));
+    item.append(h('span', { class: 'po-msg-text', text: m.text }));
     if (m.agents && m.agents.length) {
       const row = h('div', { class: 'po-msg-agents' });
       for (const a of m.agents) row.append(h('button', { class: 'btn btn-quiet btn-sm', type: 'button', text: `Перейти к агенту: ${a.name}`, title: a.why, onclick: () => goToAgent(a.id, m.question) }));
-      li.append(row, h('ul', { class: 'po-list' }, ...m.agents.map((a) => h('li', { text: `${a.name} — ${a.why}` }))));
+      item.append(row, h('ul', { class: 'po-list' }, ...m.agents.map((a) => h('li', { text: `${a.name} — ${a.why}` }))));
     }
-    return li;
+    return item;
   }
 
   async function sendChat(e) {
@@ -770,6 +777,7 @@
   function onKey(e) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === 'Escape') {
+      if (!$('toast').hidden) { $('toast').hidden = true; return; }
       if (!$('po-card').hidden || !$('po-director').hidden) closePanels();
       else if (scene.view === 'floor') showFacade();
       return;
@@ -787,6 +795,7 @@
     $('po-director-btn').addEventListener('click', openDirector);
     $('po-empty-director').addEventListener('click', openDirector);
     $('toast').addEventListener('click', () => { $('toast').hidden = true; });
+    $('toast').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); $('toast').hidden = true; } });
     $('po-card-close').addEventListener('click', closePanels);
     $('po-director-close').addEventListener('click', closePanels);
     $('po-scrim').addEventListener('click', closePanels);

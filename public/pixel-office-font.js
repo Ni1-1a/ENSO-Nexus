@@ -10,8 +10,8 @@
  * Рисование — PixelFont.draw(ctx, text, x, y, color, scale).
  */
 (function () {
-  const G = {};
-  const def = (chars, rows) => { for (const c of chars.split('')) G[c] = rows; };
+  const glyphs = {};
+  const def = (chars, rows) => { for (const c of chars.split('')) glyphs[c] = rows; };
 
   /* ---------- цифры и знаки ---------- */
   def('0', ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.']);
@@ -99,8 +99,8 @@
   def('z', ['.....', '.....', '#####', '...#.', '..#..', '.#...', '#####']);
 
   /* ---------- кириллица, прописные ---------- */
-  def('А', G.A); def('В', G.B); def('Е', G.E); def('К', G.K); def('М', G.M); def('Н', G.H); def('О', G.O);
-  def('Р', G.P); def('С', G.C); def('Т', G.T); def('Х', G.X);
+  def('А', glyphs.A); def('В', glyphs.B); def('Е', glyphs.E); def('К', glyphs.K); def('М', glyphs.M); def('Н', glyphs.H); def('О', glyphs.O);
+  def('Р', glyphs.P); def('С', glyphs.C); def('Т', glyphs.T); def('Х', glyphs.X);
   def('Б', ['#####', '#....', '#....', '####.', '#...#', '#...#', '####.']);
   def('Г', ['#####', '#....', '#....', '#....', '#....', '#....', '#....']);
   def('Д', ['.####', '.#..#', '.#..#', '.#..#', '.#..#', '#####', '#...#']);
@@ -125,7 +125,7 @@
   def('Я', ['.####', '#...#', '#...#', '.####', '..#.#', '.#..#', '#...#']);
 
   /* ---------- кириллица, строчные ---------- */
-  def('а', G.a); def('е', G.e); def('о', G.o); def('р', G.p); def('с', G.c); def('у', G.y); def('х', G.x);
+  def('а', glyphs.a); def('е', glyphs.e); def('о', glyphs.o); def('р', glyphs.p); def('с', glyphs.c); def('у', glyphs.y); def('х', glyphs.x);
   def('б', ['...##', '.##..', '#....', '####.', '#...#', '#...#', '.###.']);
   def('в', ['.....', '.....', '####.', '#...#', '####.', '#...#', '####.']);
   def('г', ['.....', '.....', '#####', '#....', '#....', '#....', '#....']);
@@ -156,14 +156,14 @@
   const FALLBACK = ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'];
   const LINE = 9;
 
-  function glyph(ch) {
-    return G[ch] || G[ch.toUpperCase()] || FALLBACK;
+  function glyph(glyphChar) {
+    return glyphs[glyphChar] || glyphs[glyphChar.toUpperCase()] || FALLBACK;
   }
 
   /** Ширина строки в логических пикселях (без масштаба). */
   function width(text) {
     let w = 0;
-    for (const ch of String(text)) w += glyph(ch)[0].length + 1;
+    for (const glyphChar of String(text)) w += glyph(glyphChar)[0].length + 1;
     return Math.max(0, w - 1);
   }
 
@@ -173,18 +173,18 @@
    */
   function draw(ctx, text, x, y, color, scale = 1) {
     ctx.fillStyle = color;
-    let cx = x;
-    for (const ch of String(text)) {
-      const rows = glyph(ch);
+    let cursorX = x;
+    for (const glyphChar of String(text)) {
+      const rows = glyph(glyphChar);
       for (let r = 0; r < rows.length; r++) {
         const row = rows[r];
         for (let c = 0; c < row.length; c++) {
-          if (row[c] === '#') ctx.fillRect(cx + c * scale, y + r * scale, scale, scale);
+          if (row[c] === '#') ctx.fillRect(cursorX + c * scale, y + r * scale, scale, scale);
         }
       }
-      cx += (rows[0].length + 1) * scale;
+      cursorX += (rows[0].length + 1) * scale;
     }
-    return cx - x - scale;
+    return cursorX - x - scale;
   }
 
   /** Обрезать строку до ширины maxWidth (логических пикселей) с многоточием. */

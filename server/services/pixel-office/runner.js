@@ -32,7 +32,12 @@ function repoRootOf(agent) {
   return row ? row.repo_root : '';
 }
 
+let sdkOverride = null;
+/** Для тестов: подмена Agent SDK фальшивым query() — проверяется подключение хуков и прав без модели. */
+function _setSdk(fake) { sdkOverride = fake; }
+
 function sdk() {
+  if (sdkOverride) return sdkOverride;
   try { return require('@anthropic-ai/claude-agent-sdk'); } catch { return null; }
 }
 
@@ -79,8 +84,8 @@ function runnerEnv(runId) {
  * секреты и базы платформы, публикация, удаление с корня, передача данных наружу.
  * Проверяется хуком PreToolUse внутри SDK — до исполнения инструмента.
  */
-const SECRET_PATH = /(^|\/)(\.env(\.[\w-]+)?|users\.json(\.[\w-]+)?|\.ssh|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key|backups|gateway\.json|app\.db|office\.db|pixel-office\.db)(\/|$)/i;
-const SECRET_COMMAND = /(\.env\b|users\.json|printenv|(^|[\s;|&])env(\s*$|\s*[|;>])|export\s+-p|\.ssh\b|backups\/|git\s+push|rm\s+-rf?\s+[/~]|curl\b[^|]*\s(-d|--data|-T|--upload-file)\b|\bscp\b|\bssh\b|\brsync\b)/i;
+const SECRET_PATH = /(^|\/)([^/]*\.env(\.[\w-]+)?|users\.json(\.[\w-]+)?|\.ssh|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key|\.netrc|\.git-credentials|\.npmrc|\.credentials\.json|backups|gateway\.json|app\.db|office\.db|pixel-office\.db)(\/|$)|\/enso\/mac\/|\/\.claude\/\.credentials/i;
+const SECRET_COMMAND = /(\.e(nv|n\?|\*|\[)|users\.json|printenv|(^|[\s;|&(])env(\s*$|\s*[|;>)])|export\s+-p|\$\{?[A-Z_]*(KEY|TOKEN|SECRET|PASS)[A-Z_]*|\$\{?(ANTHROPIC|OFFICE|KIMI|GEMINI|GIGACHAT|YANDEX|OPENAI)_|\.ssh\b|\.netrc|\.npmrc|git-credentials|\.credentials|backups\/|\/enso\/mac|\bgit\b[^|;&]*\bpush\b|\brm\s+(-[\w-]+\s+)*(\/|~|\.{0,2}\/?\*|\*)|\bcurl\b[^|;&]*(\$|\s-d\s|--data|\s-T\s|--upload-file|\s-F\s|--form)|\bwget\b|\bscp\b|\bssh\b|\brsync\b|\bnc\b|\bncat\b|\bbase64\b)/i;
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash']);
 
 function denyTool(reason) {
@@ -90,7 +95,7 @@ function denyTool(reason) {
 /** Решение по вызову инструмента: '' — можно, иначе причина отказа. */
 function toolVeto(toolName, toolInput) {
   const input = toolInput && typeof toolInput === 'object' ? toolInput : {};
-  const paths = ['file_path', 'path', 'notebook_path', 'pattern', 'directory'].map((k) => input[k]).filter((v) => typeof v === 'string');
+  const paths = ['file_path', 'path', 'notebook_path', 'pattern', 'glob', 'directory', 'url'].map((k) => input[k]).filter((v) => typeof v === 'string');
   if (paths.some((p) => SECRET_PATH.test(p))) return 'Секреты и базы платформы закрыты для запуска из офиса.';
   if (toolName === 'Bash' && typeof input.command === 'string' && SECRET_COMMAND.test(input.command)) return 'Команда касается секретов, публикации, удаления или передачи данных наружу — для запуска из офиса запрещена.';
   if (config.officeRunPermissions === 'read' && WRITE_TOOLS.has(toolName)) return 'Запуск из офиса в режиме «только чтение» (OFFICE_RUN_PERMISSIONS=read): изменение файлов и команды отклонены.';
@@ -181,6 +186,8 @@ async function drive(run, agent, prompt, resume, entry) {
         resume: resume || undefined,
         abortController: entry.abort,
         includePartialMessages: true,
+        // настройки — только репозитория агента: пользовательские правила «allow» машины сюда не попадают
+        settingSources: ['project'],
         maxTurns: config.officeRunMaxTurns,
         maxBudgetUsd: config.officeRunMaxUsd > 0 ? config.officeRunMaxUsd : undefined,
         // вопросы «разрешить инструмент?» без человека: секреты и опасное — отказ, остальное — в пользу агента, всё видно в потоке
@@ -252,7 +259,7 @@ async function drive(run, agent, prompt, resume, entry) {
           finalStatus = 'failed';
           const errs = Array.isArray(msg.errors) ? msg.errors.join('; ') : '';
           error = msg.subtype === 'error_max_turns' ? `Достигнут предел ходов (${config.officeRunMaxTurns}) — задача не завершена.`
-            : msg.subtype === 'error_max_budget_usd' ? `Достигнут бюджет одного запуска (${config.officeRunMaxUsd} USD).`
+            : msg.subtype === 'error_max_budget_usd' ? `Достигнут бюджет одного запуска (${config.officeRunMaxUsd.toLocaleString('ru-RU')}\u00a0USD).`
               : humanError(errs || msg.subtype || 'ошибка выполнения');
           finalText = String(msg.result || '');
         }
@@ -294,4 +301,4 @@ function isActive(runId) {
   return !!(entry && !entry.finished);
 }
 
-module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv, toolVeto };
+module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv, toolVeto, _setSdk };

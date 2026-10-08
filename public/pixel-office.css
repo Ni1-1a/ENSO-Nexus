@@ -32,10 +32,20 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-search input { width: 150px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: var(--sp-6) var(--sp-10); border-radius: var(--radius-pill); border: 1px solid var(--stroke); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13); }
 .po-search input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); }
 @media (max-width: 800px) {
-  .po-title, .po-ai-badge { display: none; }
+  .po-title { display: none; }
+  .po-ai-badge { flex-basis: 100%; white-space: normal; }
   .po-search { margin-left: 0; flex: 1 1 100%; }
   .po-search input { flex: 1; width: auto; }
 }
+
+/* контраст (AX-1): подсказки и пустые состояния на этой странице — вторичный цвет текста, не третий */
+.po-stage .hint, .po-stage .empty-state, .po-feed .empty-state, .po-panel .hint, .po-panel .empty-state, .po-key .hint { color: var(--text-2); }
+/* фокус виден и при фокусе мышью (AX-3): инструмент ревизора ставит фокус программно */
+.po-lift-btn:focus, .po-chip:focus, .po-brand:focus, .po-close:focus, .po-panel .btn:focus, .po-search .btn:focus, #po-director-btn:focus, .po-feed-item:focus, .po-tabs button:focus, .po-modes button:focus, .po-fold summary:focus, #toast:focus { outline: var(--focus-outline); outline-offset: 2px; }
+/* вкладки карточки — тот же вид, что у сегментированного контрола (у него aria-checked) */
+.po-tabs [aria-selected="true"] { background: var(--panel-solid); color: var(--text); box-shadow: var(--shadow); }
+/* опасная кнопка на панели: смысл — текстом и рамкой, цвет текста основной (AX-1 в тёмной теме) */
+.po-panel .btn-danger { color: var(--text); border: 1px solid var(--red); }
 
 /* ---------- сцена ---------- */
 .po-main { max-width: 1180px; margin: 0 auto; padding: var(--sp-16) var(--sp-16) var(--sp-64); display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-16); align-items: start; }
@@ -113,7 +123,7 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-close svg { width: 18px; height: 18px; }
 .po-panel-actions { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin-bottom: var(--sp-8); }
 .po-tabs { margin: var(--sp-8) 0 var(--sp-12); display: flex; flex-wrap: wrap; }
-.po-tabs button, .po-modes button { min-height: 44px; }
+.po-tabs button, .po-modes button { min-height: 44px; color: var(--text); }
 /* малые кнопки платформы на этой странице — не меньше сенсорной цели */
 .po-panel .btn-sm, .po-search .btn-sm, #po-director-btn { min-height: 44px; }
 .po-tab { background: var(--panel-solid); border-radius: var(--radius); padding: var(--sp-16); box-shadow: var(--shadow); }
@@ -128,7 +138,8 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-list .po-skill-kind { color: var(--text-2); font-size: var(--fs-11); }
 .po-tools { font-size: var(--fs-13); margin: 0 0 var(--sp-6); overflow-wrap: anywhere; }
 .po-fold { margin: var(--sp-12) 0 0; }
-.po-fold summary { cursor: pointer; font-size: var(--fs-13); font-weight: var(--fw-medium); padding: var(--sp-4) 0; }
+.po-fold summary { cursor: pointer; font-size: var(--fs-13); font-weight: var(--fw-medium); padding: var(--sp-4) 0; min-height: 24px; display: flex; align-items: center; }
+@media (max-width: 800px) { .po-fold summary { min-height: 44px; } }
 .po-prompt { margin: var(--sp-6) 0 0; padding: var(--sp-10); border-radius: var(--radius-sm); background: var(--fill); font-family: var(--font-mono); font-size: var(--fs-12); line-height: var(--lh-text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; }
 .po-tab .field { margin-top: var(--sp-12); }
 .po-tab .field label { display: block; font-size: var(--fs-12); color: var(--text-2); margin-bottom: var(--sp-4); }

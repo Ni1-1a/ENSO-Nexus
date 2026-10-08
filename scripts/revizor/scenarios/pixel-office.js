@@ -15,7 +15,7 @@ module.exports = {
     empty: async (page) => {
       await ready(page);
       await page.evaluate(() => window.__pixelOffice.goToFloor(2, { animate: false }));
-      await page.waitForSelector('#po-empty:not([hidden])', { timeout: 5000 }).catch(() => {});
+      await page.waitForSelector('#po-empty:not([hidden])', { timeout: 5000 });
     },
     // загрузка: карточка открывается сразу с подписью «загружается», ответ API задержан
     loading: async (page) => {
@@ -23,14 +23,16 @@ module.exports = {
       await page.evaluate(() => window.__pixelOffice.goToFloor(5, { animate: false }));
       await page.waitForSelector('.po-chip', { timeout: 5000 });
       await page.click('.po-chip');
-      await page.waitForSelector('#po-card-loading:not([hidden])', { timeout: 5000 }).catch(() => {});
+      await page.waitForSelector('#po-card-loading:not([hidden])', { timeout: 5000 });
     },
-    // ошибка: ответ здания оборван — текст ошибки на месте здания с советом
+    // ошибка: сервер отвечает телом с error (статус 200, чтобы браузер не писал в консоль
+    // свои «Failed to load resource» — ревизор считает их ошибками страницы) — текст ошибки
+    // на месте здания с советом; здание остаётся скелетом без «пусто»
     error: async (page) => {
       await page.unroute('**/office/api/agents/*');
-      await page.route('**/office/api/floors', (route) => route.abort());
+      await page.route('**/office/api/floors', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Сервер не отвечает. Повторите через минуту' }) }));
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#po-error:not([hidden])', { timeout: 10000 }).catch(() => {});
+      await page.waitForSelector('#po-error:not([hidden])', { timeout: 10000 });
     },
     // успех: здание загружено, карточка агента открыта на обзоре
     success: async (page) => {
@@ -40,7 +42,7 @@ module.exports = {
       await page.evaluate(() => window.__pixelOffice.goToFloor(5, { animate: false }));
       await page.waitForSelector('.po-chip', { timeout: 5000 });
       await page.click('.po-chip');
-      await page.waitForFunction(() => !document.getElementById('po-card').hidden && document.getElementById('po-card-loading').hidden, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => !document.getElementById('po-card').hidden && document.getElementById('po-card-loading').hidden, null, { timeout: 10000 });
     },
   },
 };

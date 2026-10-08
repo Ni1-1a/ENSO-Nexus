@@ -444,8 +444,9 @@ const config = {
    * свои инструменты и правила репозитория, вопросы «разрешить?» решаются в
    * пользу агента, кроме секретов, публикации и удаления (см. runner.js);
    * `read` — только чтение: Bash, Edit, Write, NotebookEdit отклоняются.
+   * Умолчание считается ниже, после сборки объекта: без ключа доступа — `read`.
    */
-  officeRunPermissions: process.env.OFFICE_RUN_PERMISSIONS === 'read' ? 'read' : 'edits',
+  officeRunPermissions: 'read',
   officeMachine: (process.env.OFFICE_MACHINE || 'server').trim().toLowerCase(),
   officeRunner: process.env.OFFICE_RUNNER === '1',
   /*
@@ -512,6 +513,16 @@ if (verifiedDir && fs2.existsSync(verifiedDir)) {
  * Каталог и заметка-коллекция сознательно НЕ удаляются: если понадобится
  * вернуть, достаточно снова добавить сюда строку.
  */
+
+/*
+ * Права запуска из офиса: явное OFFICE_RUN_PERMISSIONS сильнее всего; иначе —
+ * `edits` только за ключом доступа. Анонимный адрес без ключа запускает агентов
+ * в режиме «только чтение»: правка файлов и команды на сервере по утёкшей
+ * ссылке невозможны (ревизор, CD-3, 08.10.2026).
+ */
+config.officeRunPermissions = process.env.OFFICE_RUN_PERMISSIONS === 'read' ? 'read'
+  : process.env.OFFICE_RUN_PERMISSIONS === 'edits' ? 'edits'
+    : (config.officeAccessKey ? 'edits' : 'read');
 
 // Static resolution; 'auto' may be upgraded mock → local by the startup probe in index.js.
 config.aiMode =

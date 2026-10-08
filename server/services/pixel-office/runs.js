@@ -155,7 +155,7 @@ function limits() {
     reason = `Достигнут недельный потолок расхода: ${fmt(u.weekTokens)} из ${fmt(weekTokens)} токенов за 7 дней. Запуск заблокирован до освобождения окна.`;
   } else if (weekUsd > 0 && u.weekUsd >= weekUsd) {
     blocked = true;
-    reason = `Достигнут недельный потолок расхода: ${u.weekUsd.toFixed(2)} из ${weekUsd.toFixed(2)} USD за 7 дней. Запуск заблокирован до освобождения окна.`;
+    reason = `Достигнут недельный потолок расхода: ${u.weekUsd.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} из ${weekUsd.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}\u00a0USD за 7 дней. Запуск заблокирован до освобождения окна.`;
   }
   return { runsPerHour: perHour, hourRuns: u.hourRuns, weekTokens, weekTokensUsed: u.weekTokens, weekUsd, weekUsdUsed: u.weekUsd, weekRuns: u.weekRuns, blocked, reason };
 }
