@@ -71,6 +71,14 @@ function createApp() {
   app.use('/api/print', logErrorResponses, require('./routes/print').router);
   // проекты платформы: единица работы, внутри которой живут модули (2026-09-02)
   app.use('/api/projects', logErrorResponses, require('./routes/projects').router);
+  // «Пиксельный офис» — скрытая страница с агентами как сотрудниками здания (08.10.2026):
+  // своя база pixel-office.db, маршрут вне меню (config.officePath), robots.txt закрывает его
+  if (config.officeEnabled) {
+    const pixelOffice = require('./routes/pixel-office');
+    require('./services/pixel-office').init();
+    app.use(config.officePath, pixelOffice.router);
+    app.get('/robots.txt', pixelOffice.robots);
+  }
   // «Виртуальный офис» — демо-витрина: читает боевые данные, пишет только в office.db
   app.use('/api/office', logErrorResponses, require('./routes/office').router);
   // обсуждение выделенного фрагмента — общее для всех модулей (замечание владельца 10.09.2026)

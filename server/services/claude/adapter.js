@@ -517,7 +517,7 @@ function claudeMaxTokens(model) {
  * Стриминговый запрос к Claude с живым прогрессом (оценка ~3,5 симв/токен для
  * русского текста; точный расход берётся из usage финального сообщения).
  */
-async function streamClaude({ params, sessionId, label, signal }) {
+async function streamClaude({ params, sessionId, label, signal, onText = null }) {
   assertCloudAllowed('claude', sessionId);
   // Anthropic просит помечать запросы обезличенным идентификатором конечного
   // пользователя — тогда срабатывание политики привязывается к нему, а не ко
@@ -528,6 +528,7 @@ async function streamClaude({ params, sessionId, label, signal }) {
   let chars = 0;
   stream.on('text', (delta) => {
     chars += delta.length;
+    if (onText) onText(delta);
     progress.set(sessionId, {
       phase: 'generating', model: params.model, provider: 'claude',
       label, tokensOut: Math.round(chars / 3.5),
@@ -816,7 +817,7 @@ function trimToBudget(messages, budgetChars) {
  * delta.reasoning_content и в text не попадают — иначе они ломают разбор JSON,
  * но считать их надо: они расходуют тот же бюджет выходных токенов.
  */
-async function readSseStream(res, onToken) {
+async function readSseStream(res, onToken, onText = null) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = '', text = '', reasoning = '', usage = null, finish = null, tokens = 0;
@@ -837,7 +838,7 @@ async function readSseStream(res, onToken) {
       const delta = choice?.delta?.content || '';
       const think = choice?.delta?.reasoning_content || choice?.delta?.reasoning || '';
       if (think) { reasoning += think; tokens++; onToken(tokens, true); }
-      if (delta) { text += delta; tokens++; onToken(tokens, false); }
+      if (delta) { text += delta; tokens++; onToken(tokens, false); if (onText) onText(delta); }
       if (choice?.finish_reason) finish = choice.finish_reason;
       if (obj.usage) usage = obj.usage;
     }
@@ -854,7 +855,7 @@ const openaiNoReasoningEffort = new Set();
  * карточка прогресса на каждой странице перескакивала с «Изучение документации»
  * на «Обработка запроса моделью» и обратно — семнадцать раз на один скан.
  */
-async function callOpenAiCompat({ system, messages, sessionId, baseUrl, apiKey = '', model, provider = '', jsonSchema = true, maxTokens, stream = true, attempt = 1, logTrimEvent = true, signal = null, progressStep = null, internal = false, netRetry = 0, noThink = false }) {
+async function callOpenAiCompat({ system, messages, sessionId, baseUrl, apiKey = '', model, provider = '', jsonSchema = true, maxTokens, stream = true, attempt = 1, logTrimEvent = true, signal = null, progressStep = null, internal = false, netRetry = 0, noThink = false, onText = null }) {
   const modelId = model || config.localAiModel;
   const isLmStudio = baseUrl === config.localAiBaseUrl;
   const providerId = provider || (isLmStudio ? 'lmstudio' : 'openai-compat');
@@ -1188,7 +1189,7 @@ async function callOpenAiCompat({ system, messages, sessionId, baseUrl, apiKey =
             : thinking ? `Модель ${modelId} размышляет…` : `Модель ${modelId} генерирует ответ…`,
           tokensOut: tokens,
         });
-      }));
+      }, onText));
     } else {
       const data = await res.json();
       const choice = data.choices && data.choices[0];
@@ -1672,12 +1673,12 @@ async function structuredCall({ system, messages, sessionId, route, signal, sche
  * Обычный текстовый запрос без JSON-схемы (свободный чат, конспекты документов).
  * Возвращает { text, truncated }.
  */
-async function plainCall({ system, messages, sessionId, route, signal, maxTokens, progressStep = null, internal = false, noThink = false }) {
+async function plainCall({ system, messages, sessionId, route, signal, maxTokens, progressStep = null, internal = false, noThink = false, onText = null }) {
   if (route.provider === 'claude') {
     if (!config.anthropicApiKey) throw new AiUnavailableError('Claude не настроен: нужен ANTHROPIC_API_KEY на сервере.');
     const claudeModel = route.model || config.anthropicModel;
     const response = await streamClaude({
-      sessionId, signal,
+      sessionId, signal, onText,
       label: `Claude (${claudeModel}) готовит текст…`,
       params: {
         model: claudeModel,
@@ -1698,7 +1699,7 @@ async function plainCall({ system, messages, sessionId, route, signal, maxTokens
   if (route.provider === 'gemini') {
     return callGemini({ system, messages, sessionId, route, signal, jsonSchema: null, maxTokens, internal });
   }
-  const opts = { system, messages, sessionId, jsonSchema: false, maxTokens, signal, progressStep, internal, noThink };
+  const opts = { system, messages, sessionId, jsonSchema: false, maxTokens, signal, progressStep, internal, noThink, onText };
   if (route.provider === 'chatgpt') {
     if (!config.openaiApiKey) throw new AiUnavailableError('ChatGPT не настроен: нужен OPENAI_API_KEY на сервере.');
     return callOpenAiCompat({ ...opts, baseUrl: config.openaiBaseUrl, apiKey: config.openaiApiKey, model: route.model || config.openaiModel, provider: 'chatgpt' });

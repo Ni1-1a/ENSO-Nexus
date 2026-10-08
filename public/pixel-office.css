@@ -1,0 +1,180 @@
+/* ════════════════════════════════════════════════════════════════════
+   Пиксельный офис — скрытая страница вне каркаса проектов.
+   Два слоя платформы: здание и карточки — «бумага», шапка, панели и
+   тосты — «жидкое стекло» (.glass-bar и .po-panel). Цвета, отступы,
+   размеры, длительности — только токены tokens.css (UI-1, UI-3).
+   Сам пиксель-арт рисуется на canvas без сглаживания.
+   ════════════════════════════════════════════════════════════════════ */
+
+body[data-page="pixel-office"] { background: var(--bg); color: var(--text); font-family: var(--font-text); margin: 0; min-height: 100vh; }
+body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--bg-gradient); pointer-events: none; }
+
+/* визуально скрытое, но доступное вспомогательным технологиям */
+.po-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- шапка: лифт, поиск, директор ---------- */
+#po-bar { width: min(1180px, calc(100% - 2 * var(--sp-10))); flex-wrap: wrap; row-gap: var(--sp-6); box-sizing: border-box; min-width: 0; }
+.po-brand { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); font-size: var(--fs-13); color: var(--accent); text-decoration: none; padding: 0 var(--sp-4); }
+.po-title { font-weight: var(--fw-semibold); font-size: var(--fs-14); white-space: nowrap; }
+.po-lift { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: center; min-width: 0; }
+.po-lift-btn {
+  min-width: 44px; height: 44px; padding: 0 var(--sp-10); border-radius: var(--radius-pill); border: 1px solid var(--stroke);
+  background: var(--fill); color: var(--text); font: inherit; font-size: var(--fs-13); font-weight: var(--fw-medium); cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease), color var(--dur-quick) var(--ease), border-color var(--dur-quick) var(--ease);
+}
+.po-lift-btn:hover { background: var(--fill-hover); }
+.po-lift-btn[aria-current="true"] { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+.po-lift-btn:focus-visible, .po-chip:focus-visible, .po-close:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.po-search { display: flex; gap: var(--sp-6); align-items: center; margin-left: auto; }
+.po-search input { width: 150px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: var(--sp-6) var(--sp-10); border-radius: var(--radius-pill); border: 1px solid var(--stroke); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13); }
+.po-search input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); }
+@media (max-width: 800px) {
+  .po-title { display: none; }
+  .po-search { margin-left: 0; flex: 1 1 100%; }
+  .po-search input { flex: 1; width: auto; }
+}
+
+/* ---------- сцена ---------- */
+.po-main { max-width: 1180px; margin: 0 auto; padding: var(--sp-16) var(--sp-16) var(--sp-64); display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-16); align-items: start; }
+@media (max-width: 1100px) { .po-main { grid-template-columns: 1fr; } }
+.po-stage { min-width: 0; }
+.po-stage-head h1 { font-family: var(--font-display); font-size: var(--fs-26); margin: 0 0 var(--sp-4); }
+.po-stage-head .toolbar-note { margin: 0 0 var(--sp-12); color: var(--text-2); font-size: var(--fs-13); max-width: 72ch; }
+.po-canvas-wrap { position: relative; width: 100%; overflow-x: auto; overflow-y: hidden; border-radius: var(--radius); background: var(--panel-solid); box-shadow: var(--shadow); }
+.po-canvas-wrap:focus-within { box-shadow: var(--shadow), var(--focus-ring); }
+#po-canvas { display: block; image-rendering: pixelated; width: 100%; height: auto; cursor: pointer; touch-action: pan-x pan-y; }
+#po-canvas[data-view="floor"] { width: auto; max-width: none; }
+.po-tip {
+  position: absolute; z-index: var(--z-raised); pointer-events: none; max-width: 280px;
+  padding: var(--sp-6) var(--sp-10); border-radius: var(--radius-sm); background: var(--panel-solid); color: var(--text);
+  box-shadow: var(--shadow-pop); border: 1px solid var(--stroke-soft); font-size: var(--fs-12); line-height: var(--lh-text);
+}
+.po-tip b { display: block; font-size: var(--fs-13); }
+.po-tip .po-tip-model { color: var(--text-2); }
+
+/* агенты этажа кнопками — клавиатура и телефон */
+.po-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin-top: var(--sp-12); }
+.po-chip {
+  display: inline-flex; align-items: center; gap: var(--sp-6); min-height: 44px; padding: var(--sp-4) var(--sp-12); border-radius: var(--radius-pill);
+  border: 1px solid var(--stroke); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13); cursor: pointer; text-align: left;
+  transition: border-color var(--dur-quick) var(--ease), background-color var(--dur-quick) var(--ease);
+}
+.po-chip:hover { border-color: var(--accent); background: var(--fill); }
+.po-chip canvas { width: 20px; height: 20px; image-rendering: pixelated; }
+.po-chip .po-chip-state { font-size: var(--fs-11); color: var(--text-2); }
+.po-chip[data-state="error"] .po-chip-state { color: var(--red); font-weight: var(--fw-semibold); }
+.po-chip[data-state="working"] .po-chip-state { color: var(--text); font-weight: var(--fw-semibold); }
+.po-chip[data-state="removed"], .po-chip[data-state="disabled"] { color: var(--text-2); }
+.po-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: var(--focus-ring); }
+
+/* ---------- лента ---------- */
+.po-feed { align-self: start; position: sticky; top: 72px; }
+.po-feed h2 { font-size: var(--fs-17); margin: 0 0 var(--sp-4); }
+.po-feed .h2-note { margin: 0 0 var(--sp-10); }
+.po-feed .empty-state { color: var(--text-2); }
+.po-feed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-6); max-height: 60vh; overflow: auto; }
+.po-feed-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8); padding: var(--sp-6) var(--sp-8); border-radius: var(--radius-sm); border: 1px solid var(--stroke-soft); background: var(--fill); font-size: var(--fs-12); cursor: pointer; }
+.po-feed-item:hover { background: var(--fill-hover); }
+.po-feed-item canvas { width: 24px; height: 24px; image-rendering: pixelated; }
+.po-feed-item b { display: block; font-size: var(--fs-13); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-feed-item .po-feed-meta { color: var(--text-2); }
+
+/* статусы: текст плюс значок, не только цвет (AX-5) */
+.po-status { display: inline-flex; align-items: center; gap: var(--sp-4); padding: 0 var(--sp-8) 0 var(--sp-6); border-radius: var(--radius-pill); background: var(--fill); font-size: var(--fs-11); color: var(--text); white-space: nowrap; }
+.po-status::before { content: ''; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--text-2); }
+.po-status[data-status="done"]::before { background: var(--green); }
+.po-status[data-status="failed"]::before { background: var(--red); }
+.po-status[data-status="stopped"]::before { background: var(--orange); }
+.po-status[data-status="running"]::before { background: var(--data); }
+
+/* ---------- панели справа: карточка агента и директор (стекло) ---------- */
+.po-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-drawer); width: min(520px, 100%);
+  overflow-y: auto; padding: var(--sp-16) var(--sp-24) var(--sp-48);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow); border-left: 1px solid var(--stroke-soft);
+}
+/* текст карточки лежит на плотной бумаге внутри стекла */
+.po-panel > * { position: relative; }
+.po-panel-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--sp-12); align-items: start; margin-bottom: var(--sp-12); }
+.po-portrait { width: 64px; height: 64px; image-rendering: pixelated; border-radius: var(--radius-sm); background: var(--panel-solid); box-shadow: var(--shadow); }
+.po-panel-title h2 { margin: 0; font-size: var(--fs-20); font-family: var(--font-display); overflow-wrap: anywhere; }
+.po-panel-sub { margin: var(--sp-2) 0 0; color: var(--text-2); font-size: var(--fs-13); }
+.po-panel-meta { margin: var(--sp-4) 0 0; color: var(--text-2); font-size: var(--fs-12); }
+.po-close { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: var(--radius-round); border: 0; background: var(--fill); color: var(--text); cursor: pointer; }
+.po-close:hover { background: var(--fill-hover); }
+.po-close svg { width: 18px; height: 18px; }
+.po-panel-actions { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin-bottom: var(--sp-8); }
+.po-tabs { margin: var(--sp-8) 0 var(--sp-12); display: flex; flex-wrap: wrap; }
+.po-tabs button, .po-modes button { min-height: 44px; }
+/* малые кнопки платформы на этой странице — не меньше сенсорной цели */
+.po-panel .btn-sm, .po-search .btn-sm, #po-director-btn { min-height: 44px; }
+.po-tab { background: var(--panel-solid); border-radius: var(--radius); padding: var(--sp-16); box-shadow: var(--shadow); }
+.po-tab h3 { font-size: var(--fs-14); margin: var(--sp-12) 0 var(--sp-6); font-family: var(--font-display); }
+.po-tab h3:first-child { margin-top: 0; }
+.po-kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--sp-4) var(--sp-12); margin: 0 0 var(--sp-12); font-size: var(--fs-13); }
+.po-kv dt { color: var(--text-2); }
+.po-kv dd { margin: 0; overflow-wrap: anywhere; }
+.po-row { display: flex; flex-wrap: wrap; gap: var(--sp-8); align-items: center; margin-top: var(--sp-8); }
+.po-list { margin: 0; padding: 0 0 0 var(--sp-16); font-size: var(--fs-13); line-height: var(--lh-text); }
+.po-list li + li { margin-top: var(--sp-4); }
+.po-list .po-skill-kind { color: var(--text-2); font-size: var(--fs-11); }
+.po-tools { font-size: var(--fs-13); margin: 0 0 var(--sp-6); overflow-wrap: anywhere; }
+.po-fold { margin: var(--sp-12) 0 0; }
+.po-fold summary { cursor: pointer; font-size: var(--fs-13); font-weight: var(--fw-medium); padding: var(--sp-4) 0; }
+.po-prompt { margin: var(--sp-6) 0 0; padding: var(--sp-10); border-radius: var(--radius-sm); background: var(--fill); font-family: var(--font-mono); font-size: var(--fs-12); line-height: var(--lh-text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; }
+.po-tab .field { margin-top: var(--sp-12); }
+.po-tab .field label { display: block; font-size: var(--fs-12); color: var(--text-2); margin-bottom: var(--sp-4); }
+.po-tab .field select, .po-tab .field input, .po-tab .field textarea, .po-filters select, .po-filters input, .po-chat-form textarea {
+  width: 100%; box-sizing: border-box; padding: var(--sp-8) var(--sp-10); border-radius: var(--radius-sm); border: 1px solid var(--stroke);
+  background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13);
+}
+.po-tab .field :is(select, input, textarea):focus-visible, .po-chat-form textarea:focus-visible, .po-filters :is(select, input):focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.po-filters { align-items: end; margin-bottom: var(--sp-8); }
+.po-inline { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.po-inline select, .po-inline input { width: auto; min-width: 120px; }
+
+/* журнал */
+.po-journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-6); }
+.po-journal-item { border: 1px solid var(--stroke-soft); border-radius: var(--radius-sm); background: var(--fill); }
+.po-journal-item summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-8); padding: var(--sp-8) var(--sp-10); cursor: pointer; font-size: var(--fs-13); list-style: none; }
+.po-journal-item summary::-webkit-details-marker { display: none; }
+.po-journal-item summary b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.po-journal-item .po-journal-meta { color: var(--text-2); font-size: var(--fs-12); }
+.po-journal-body { padding: 0 var(--sp-10) var(--sp-10); font-size: var(--fs-13); }
+.po-journal-body h4 { margin: var(--sp-8) 0 var(--sp-2); font-size: var(--fs-12); color: var(--text-2); font-weight: var(--fw-medium); }
+.po-journal-body pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-text); font-size: var(--fs-13); line-height: var(--lh-text); max-height: 40vh; overflow: auto; }
+
+/* чат: справка — нейтральная рамка; запуск — заметная цветная рамка и плашка */
+.po-modes { margin-bottom: var(--sp-8); }
+.po-chat { position: relative; border: 2px solid var(--stroke); border-radius: var(--radius); padding: var(--sp-12); transition: border-color var(--dur-base) var(--ease); }
+.po-chat[data-mode="run"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.po-chat-badge { position: absolute; top: calc(-1 * var(--sp-10)); left: var(--sp-16); padding: 0 var(--sp-10); border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-contrast); font-size: var(--fs-11); font-weight: var(--fw-semibold); letter-spacing: var(--ls-caps); text-transform: uppercase; line-height: 20px; }
+.po-chat-log { list-style: none; margin: 0 0 var(--sp-10); padding: 0; display: flex; flex-direction: column; gap: var(--sp-8); max-height: 46vh; overflow: auto; }
+.po-msg { max-width: 92%; padding: var(--sp-8) var(--sp-12); border-radius: var(--radius); font-size: var(--fs-13); line-height: var(--lh-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.po-msg[data-role="user"] { align-self: flex-end; background: var(--accent); color: var(--accent-contrast); }
+.po-msg[data-role="assistant"] { align-self: flex-start; background: var(--fill); }
+.po-msg[data-role="assistant"] .po-msg-label { display: block; font-size: var(--fs-11); color: var(--text-2); margin-bottom: var(--sp-2); }
+.po-msg[data-role="event"] { align-self: stretch; background: transparent; padding: 0; }
+.po-msg-tool { border: 1px solid var(--stroke-soft); border-radius: var(--radius-sm); background: var(--panel-solid); font-size: var(--fs-12); }
+.po-msg-tool summary { padding: var(--sp-4) var(--sp-8); cursor: pointer; color: var(--text-2); }
+.po-msg-tool pre { margin: 0; padding: 0 var(--sp-8) var(--sp-6); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-11); max-height: 30vh; overflow: auto; }
+.po-msg-tool[data-error="true"] summary { color: var(--red); }
+.po-msg-agents { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin-top: var(--sp-6); }
+.po-chat-form .po-row { margin-top: var(--sp-8); }
+
+/* подложка за панелью на узком экране */
+.po-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--fill); }
+@media (max-width: 800px) {
+  .po-panel { width: 100%; padding: var(--sp-12) var(--sp-16) var(--sp-48); }
+  .po-kv { grid-template-columns: 1fr; }
+  .po-feed { position: static; }
+  .po-main { padding: var(--sp-12) var(--sp-12) var(--sp-48); }
+}
+
+/* движение: только перечисленные свойства, при «уменьшить движение» — ничего */
+@media (prefers-reduced-motion: reduce) {
+  .po-lift-btn, .po-chip, .po-chat { transition: none; }
+}

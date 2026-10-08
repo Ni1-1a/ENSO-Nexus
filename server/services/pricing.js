@@ -19,8 +19,12 @@
 const PRICES = [
   // Anthropic
   { match: /^claude-(fable|mythos)/, input: 10.0, output: 50.0, cacheWrite: 12.5, cacheRead: 1.0 },
+  // справочник claude.com, сверено 2026-10-08: Opus 5.5 $4/$20, Sonnet 5 и 5.5 $2/$10, Haiku 5.5 $0.10/$0.50
+  { match: /^claude-opus-5-5/, input: 4.0, output: 20.0, cacheWrite: 5.0, cacheRead: 0.4 },
   { match: /^claude-opus/, input: 5.0, output: 25.0, cacheWrite: 6.25, cacheRead: 0.5 },
+  { match: /^claude-sonnet-5/, input: 2.0, output: 10.0, cacheWrite: 2.5, cacheRead: 0.2 },
   { match: /^claude-sonnet/, input: 3.0, output: 15.0, cacheWrite: 3.75, cacheRead: 0.3 },
+  { match: /^claude-haiku-5-5/, input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
   { match: /^claude-haiku/, input: 1.0, output: 5.0, cacheWrite: 1.25, cacheRead: 0.1 },
   // OpenAI (GPT-5.6 семейство — GA 09.07.2026; Terra подешевела 30.07.2026 с $2.5/$15).
   // ID моделей OpenAI пишутся через точку (gpt-5.6-terra); регэкспы терпимы к обоим вариантам.

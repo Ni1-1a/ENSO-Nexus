@@ -468,6 +468,34 @@ poppler читает боксы и `/Rotate` каждой страницы, ко
 ГОСТ по умолчанию идут в корзину своего рулона, `multiplesOwn` выносит их в
 собственные пакеты (`А4х3`, …).
 
+## Пиксельный офис — `<OFFICE_PATH>/api` (по умолчанию `/office/api`)
+
+Скрытая страница без входа (решение владельца 08.10.2026): каждый ответ несёт
+`X-Robots-Tag: noindex, nofollow, noarchive`, `GET /robots.txt` закрывает путь.
+Ответы чата — поток событий `text/event-stream` (`event: <имя>` + `data: <JSON>`).
+Канал машин (ingest) принимает только запросы с сервисным ключом `X-Office-Key`
+(`OFFICE_INGEST_KEY`); без ключа на сервере — 503.
+
+| Метод | Путь | Смысл | Заголовок |
+|---|---|---|---|
+| GET | `/` | страница офиса | — |
+| GET | `/api/floors` | этажи с агентами и состояниями, лента последних 20 запусков, лимиты | — |
+| GET | `/api/agents/:id` | карточка: описание, навыки, инструменты, MCP, промт, модель, источник, история мозгов; `run` — можно ли запустить и почему нет | — |
+| PATCH | `/api/agents/:id` | `{floor, notes, purpose, model}` — ручные поля; `model: ''` — сброс к источнику; 422 — этажа или модели нет в списке | — |
+| DELETE | `/api/agents/:id` | убрать из офиса (скрыть; журнал сохраняется); `POST …/restore` — вернуть | — |
+| POST | `/api/agents/:id/write-model` | записать действующую модель в frontmatter файла агента; на другой машине — отложенная запись для её сканера | — |
+| POST | `/api/agents/:id/ask` | режим «Справка»: `{message, history?}` → события `start`, `text {delta}`, `done {text, provider, model}`, `error {error, status}` | — |
+| POST | `/api/agents/:id/run` | режим «Запуск»: `{message, sessionId?}` → `run`, `init {sessionId, model}`, `text`, `tool`, `tool_result`, `permission`, `log`, `done {status, result, run}`; 409 — раннер недоступен, 429 — лимит | — |
+| GET | `/api/runs/:id/events` | переподключение к потоку запуска (буфер событий, затем живые) | — |
+| POST | `/api/runs/:id/stop` | прервать запуск (статус «прервано») | — |
+| GET | `/api/runs` | журнал: `?agent=&status=&origin=&from=&to=&limit=&offset=` | — |
+| POST | `/api/director` | `{message, history?}` → `done {answer, agents:[{id,name,floor,why}], needNew, newAgentBrief, unknown}` | — |
+| GET | `/api/models` | список мозгов из конфигурации офиса | — |
+| GET | `/api/limits`, `/api/search?q=`, `/api/status` | лимиты и расход, поиск по имени и навыку, состояние сканеров и раннера | — |
+| POST | `/api/ingest/agents` | снимок машины `{machine, agents[], roots?}`; ответ — счётчики и отложенные записи модели | `X-Office-Key` |
+| POST | `/api/ingest/runs` | запись журнала от хука или платформы (одна или `{runs: []}` до 200); `externalId` защищает от повторов | `X-Office-Key` |
+| GET/POST | `/api/ingest/pending`, `/api/ingest/pending/:id` | отложенные записи модели для машины и подтверждение | `X-Office-Key` |
+
 ## Коды ошибок
 
 | Код | Когда |

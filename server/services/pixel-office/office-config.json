@@ -1,0 +1,53 @@
+{
+  "$comment": "Конфигурация пиксельного офиса: этажи, правила распределения агентов по этажам и список «мозгов» (ТЗ 08.10.2026, разделы 3, 4 и 8). Файл — конфигурация, а не код: правится без переделки интерфейса. Другой файл — OFFICE_CONFIG_FILE в .env.",
+  "floors": [
+    { "n": 5, "name": "Разработчики", "who": "Улучшение инфраструктуры, поиск багов, внедрение новых функций" },
+    { "n": 4, "name": "Дизайн", "who": "Сайты, презентации и прочие визуальные материалы" },
+    { "n": 3, "name": "Прочие агенты", "who": "Всё, что не отнесено к другим этажам, включая новых агентов без этажа" },
+    { "n": 2, "name": "Финансовый отдел", "who": "Финансовый копилот и связанные с ним агенты" },
+    { "n": 1, "name": "Платформа ENSO Nexus", "who": "Агенты, работающие внутри платформы: документация, НТД, расчёты, BIM" },
+    { "n": 0, "name": "Холл", "who": "Директор здания" }
+  ],
+  "defaultFloor": 3,
+  "$floorRules": "Порядок значим: первое совпадение. source — источник записи; pathRegex — путь к файлу агента (с именем машины: «mac:/Users/…»); nameRegex — имя агента.",
+  "floorRules": [
+    { "source": "director", "floor": 0 },
+    { "source": "platform", "floor": 1 },
+    { "pathRegex": "/(Pilot 1|Pilot1|avivak2-posadka)/", "floor": 1 },
+    { "pathRegex": "/enso-platform/", "floor": 5 },
+    { "pathRegex": "(финанс|finance|копилот|copilot|budget|бюджет)", "floor": 2 },
+    { "nameRegex": "(design|дизайн|slides|presentation|figma|brand|illustrat)", "floor": 4 },
+    { "pathRegex": "(design|дизайн|slides|presentation|Preference/Instruction)", "floor": 4 },
+    { "pathRegex": "/Work/\\.claude/agents/", "floor": 5 },
+    { "nameRegex": "^(revizor|signature|enso-analitik)", "floor": 5 }
+  ],
+  "$models": "Список «мозгов»: модели Claude по справочнику claude.com (сверено 08.10.2026, цены — USD за 1 млн токенов). hint — короткая подпись для выпадающего списка. aliases — короткие имена из файлов агентов (model: opus | sonnet | haiku | fable).",
+  "models": [
+    { "id": "claude-opus-5-5", "label": "Claude Opus 5.5", "hint": "сильная, по умолчанию", "price": { "input": 4, "output": 20 } },
+    { "id": "claude-fable-5-1", "label": "Claude Fable 5.1", "hint": "самая сильная и самая дорогая", "price": { "input": 10, "output": 50 } },
+    { "id": "claude-fable-5", "label": "Claude Fable 5", "hint": "предыдущая старшая, та же цена", "price": { "input": 10, "output": 50 } },
+    { "id": "claude-opus-5", "label": "Claude Opus 5", "hint": "сильная, дороже 5.5", "price": { "input": 5, "output": 25 } },
+    { "id": "claude-opus-4-8", "label": "Claude Opus 4.8", "hint": "сильная, прошлое поколение", "price": { "input": 5, "output": 25 } },
+    { "id": "claude-opus-4-7", "label": "Claude Opus 4.7", "hint": "сильная, прошлое поколение", "price": { "input": 5, "output": 25 } },
+    { "id": "claude-opus-4-6", "label": "Claude Opus 4.6", "hint": "сильная, прошлое поколение", "price": { "input": 5, "output": 25 } },
+    { "id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5", "hint": "быстрее и дешевле", "price": { "input": 2, "output": 10 } },
+    { "id": "claude-sonnet-5", "label": "Claude Sonnet 5", "hint": "быстрее и дешевле, прошлое поколение", "price": { "input": 2, "output": 10 } },
+    { "id": "claude-sonnet-4-6", "label": "Claude Sonnet 4.6", "hint": "быстрая, прошлое поколение", "price": { "input": 3, "output": 15 } },
+    { "id": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "hint": "самая быстрая и самая дешёвая", "price": { "input": 0.1, "output": 0.5 } },
+    { "id": "claude-haiku-4-5", "label": "Claude Haiku 4.5", "hint": "быстрая, прошлое поколение", "price": { "input": 1, "output": 5 } }
+  ],
+  "aliases": {
+    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "haiku": "claude-haiku-5-5",
+    "fable": "claude-fable-5-1"
+  },
+  "defaultModel": "claude-opus-5-5",
+  "helpModel": "claude-sonnet-5-5",
+  "$scan": "Умолчания сканера: что считать репозиторием и какие папки не обходить. Корни задаются на каждой машине отдельно (OFFICE_SCAN_ROOTS на сервере, scripts/office/scan.config.json на маке).",
+  "scan": {
+    "excludeDirs": ["node_modules", ".git", ".venv", "venv", "dist", "build", "Library", "__pycache__", ".Trash", "claude-skills-library", "ComfyUI", "backups", "data"],
+    "maxDepth": 8
+  },
+  "newAgentDays": 7
+}

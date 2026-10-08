@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Пиксельный офис — Enso-nexus</title>
+  <meta name="description" content="Агенты платформы как сотрудники офисного здания: этажи, карточки, журнал запусков, справка и запуск">
+  <meta name="theme-color" content="#f3efe6">
+  <link rel="stylesheet" href="tokens.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=61">
+  <link rel="stylesheet" href="mod.css?v=7">
+  <link rel="stylesheet" href="pixel-office.css?v=1">
+  <script src="boot.js?v=4"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'><rect width='100' height='100' rx='22' fill='%23F3EFE6' stroke='%23D8D0C0' stroke-width='2'/><rect x='24' y='20' width='52' height='60' fill='%23B95740'/><rect x='32' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='32' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='44' y='62' width='12' height='18' fill='%23F3EFE6'/></svg>">
+</head>
+<body data-page="pixel-office">
+  <header id="po-bar" class="glass-bar">
+    <a class="po-brand" href="/" title="На платформу">ENSO</a>
+    <span class="po-title">Пиксельный офис</span>
+    <nav class="po-lift" aria-label="Лифт">
+      <button type="button" class="po-lift-btn" data-floor="5" aria-label="Этаж 5, Разработчики">5</button>
+      <button type="button" class="po-lift-btn" data-floor="4" aria-label="Этаж 4, Дизайн">4</button>
+      <button type="button" class="po-lift-btn" data-floor="3" aria-label="Этаж 3, Прочие агенты">3</button>
+      <button type="button" class="po-lift-btn" data-floor="2" aria-label="Этаж 2, Финансовый отдел">2</button>
+      <button type="button" class="po-lift-btn" data-floor="1" aria-label="Этаж 1, Платформа ENSO Nexus">1</button>
+      <button type="button" class="po-lift-btn" data-floor="0">Холл</button>
+      <button type="button" class="po-lift-btn po-lift-facade" id="po-facade" aria-label="Фасад здания, все этажи">Фасад</button>
+    </nav>
+    <form id="po-search" class="po-search" role="search">
+      <label class="po-sr" for="po-q">Поиск агента по имени или навыку</label>
+      <input id="po-q" type="search" maxlength="80" placeholder="Например: DWG" autocomplete="off">
+      <button type="submit" class="btn btn-quiet btn-sm">Найти</button>
+    </form>
+    <button type="button" id="po-director-btn" class="btn btn-primary btn-sm">Директор</button>
+  </header>
+
+  <main class="po-main" id="content">
+    <section class="po-stage" aria-label="Здание">
+      <div class="po-stage-head">
+        <h1 id="po-h1">Офисное здание</h1>
+        <p id="po-sub" class="toolbar-note">Все агенты, которых вы создали, — на своих этажах. Выберите этаж лифтом или клавишами 1–5, Esc — назад к фасаду.</p>
+      </div>
+      <!-- состояние «загрузка»: подпись видна, пустого экрана нет -->
+      <p id="po-loading" class="hint" aria-live="polite">Здание загружается…</p>
+      <!-- состояние «ошибка» -->
+      <p id="po-error" class="mod-error" role="alert" hidden></p>
+      <div id="po-canvas-wrap" class="po-canvas-wrap" tabindex="0" hidden>
+        <canvas id="po-canvas" role="img" aria-label="Офисное здание в разрезе: пять этажей, шахта лифта и холл с директором"></canvas>
+        <div id="po-tip" class="po-tip" role="status" hidden></div>
+      </div>
+      <!-- агенты выбранного этажа — те же персонажи кнопками: клавиатура и вспомогательные технологии -->
+      <div id="po-floor-list" class="po-chips" role="group" aria-label="Агенты этажа"></div>
+      <!-- состояние «пусто» -->
+      <p id="po-empty" class="empty-state" hidden>Здесь пока никто не работает. Создайте агента в Claude Code — он появится на этаже сам.</p>
+    </section>
+
+    <section class="po-feed card" aria-label="Что происходило">
+      <h2>Что происходило</h2>
+      <p class="h2-note">Последние 20 запусков по всем агентам: из офиса, из Claude Code и из платформы.</p>
+      <ol id="po-feed" class="po-feed-list" tabindex="0"></ol>
+      <p id="po-feed-empty" class="empty-state" hidden>Запусков ещё не было. Откройте карточку агента и нажмите «Запустить».</p>
+    </section>
+  </main>
+
+  <!-- ══════════ Карточка агента: панель справа, на телефоне — на весь экран ══════════ -->
+  <aside id="po-card" class="po-panel" hidden aria-label="Карточка агента">
+    <header class="po-panel-head">
+      <canvas id="po-portrait" class="po-portrait" width="64" height="64" aria-hidden="true"></canvas>
+      <div class="po-panel-title">
+        <h2 id="po-card-name">Агент</h2>
+        <p id="po-card-purpose" class="po-panel-sub"></p>
+        <p class="po-panel-meta"><span id="po-card-floor"></span> · <span id="po-card-state"></span> · <span id="po-card-model"></span></p>
+      </div>
+      <button type="button" id="po-card-close" class="icon-btn po-close" aria-label="Закрыть карточку">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="po-panel-actions">
+      <button type="button" id="po-act-ask" class="btn btn-quiet btn-sm">Спросить</button>
+      <button type="button" id="po-act-run" class="btn btn-primary btn-sm">Запустить</button>
+      <button type="button" id="po-act-move" class="btn btn-quiet btn-sm">Переместить на этаж</button>
+      <button type="button" id="po-act-hide" class="btn btn-danger btn-sm">Убрать из офиса</button>
+    </div>
+    <p id="po-run-note" class="hint" hidden></p>
+    <div class="segmented po-tabs" role="tablist" aria-label="Разделы карточки">
+      <button type="button" role="tab" aria-selected="true" data-tab="overview">Обзор</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="skills">Навыки и инструменты</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="journal">Журнал</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="chat">Чат</button>
+    </div>
+    <p id="po-card-error" class="mod-error" role="alert" hidden></p>
+
+    <section id="po-tab-overview" class="po-tab" role="tabpanel">
+      <dl class="po-kv">
+        <dt>Описание</dt><dd id="po-ov-description"></dd>
+        <dt>Этаж</dt><dd id="po-ov-floor"></dd>
+        <dt>Состояние</dt><dd id="po-ov-state"></dd>
+        <dt>Источник</dt><dd id="po-ov-source"></dd>
+        <dt>Создан</dt><dd id="po-ov-created"></dd>
+        <dt>Последний запуск</dt><dd id="po-ov-lastrun"></dd>
+      </dl>
+      <div class="field">
+        <label for="po-model">Мозги</label>
+        <select id="po-model"></select>
+        <p id="po-model-note" class="hint"></p>
+        <div class="po-row">
+          <button type="button" id="po-model-reset" class="btn btn-quiet btn-sm">Сбросить</button>
+          <button type="button" id="po-model-write" class="btn btn-quiet btn-sm">Записать в файл агента</button>
+        </div>
+        <p id="po-model-pending" class="hint hint-warn" hidden></p>
+      </div>
+      <details class="po-fold">
+        <summary>История смены мозгов</summary>
+        <ul id="po-model-history" class="po-list"></ul>
+      </details>
+      <div class="field">
+        <label for="po-purpose">Назначение одной строкой</label>
+        <input id="po-purpose" type="text" maxlength="200" placeholder="Например: проверяет замысел функции по политике">
+      </div>
+      <div class="field">
+        <label for="po-notes">Заметки</label>
+        <textarea id="po-notes" rows="4" maxlength="8000" placeholder="Например: сделан для аудита модулей перед выпуском"></textarea>
+        <p class="hint">Зачем вы его сделали. Сканер эти поля не затирает.</p>
+      </div>
+      <div class="po-row">
+        <button type="button" id="po-save" class="btn btn-primary btn-sm">Сохранить</button>
+        <span id="po-save-note" class="hint" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="po-tab-skills" class="po-tab" role="tabpanel" hidden>
+      <h3>Навыки</h3>
+      <ul id="po-skills" class="po-list"></ul>
+      <p id="po-skills-empty" class="empty-state" hidden>Навыки в файле агента не указаны.</p>
+      <h3>Навыки репозитория</h3>
+      <ul id="po-repo-skills" class="po-list"></ul>
+      <p id="po-repo-skills-empty" class="empty-state" hidden>В репозитории нет папки навыков.</p>
+      <h3>Инструменты и MCP</h3>
+      <p id="po-tools" class="po-tools"></p>
+      <p id="po-mcp" class="po-tools"></p>
+      <details class="po-fold">
+        <summary>Системный промт</summary>
+        <pre id="po-prompt" class="po-prompt" tabindex="0"></pre>
+      </details>
+    </section>
+
+    <section id="po-tab-journal" class="po-tab" role="tabpanel" hidden>
+      <div class="po-row po-filters">
+        <label class="po-inline">Статус
+          <select id="po-journal-status">
+            <option value="">все</option>
+            <option value="done">выполнено</option>
+            <option value="failed">ошибка</option>
+            <option value="stopped">прервано</option>
+            <option value="running">идёт</option>
+          </select>
+        </label>
+        <label class="po-inline">С даты <input id="po-journal-from" type="date"></label>
+        <label class="po-inline">По дату <input id="po-journal-to" type="date"></label>
+        <button type="button" id="po-journal-apply" class="btn btn-quiet btn-sm">Показать</button>
+      </div>
+      <p id="po-journal-loading" class="hint" aria-live="polite" hidden>Журнал загружается…</p>
+      <ol id="po-journal" class="po-journal"></ol>
+      <p id="po-journal-empty" class="empty-state" hidden>Запусков ещё не было. Поручите задачу во вкладке «Чат» в режиме «Запуск».</p>
+    </section>
+
+    <section id="po-tab-chat" class="po-tab" role="tabpanel" hidden>
+      <div class="segmented po-modes" role="radiogroup" aria-label="Режим чата">
+        <button type="button" role="radio" aria-checked="true" data-mode="help">Справка</button>
+        <button type="button" role="radio" aria-checked="false" data-mode="run">Запуск</button>
+      </div>
+      <p id="po-mode-note" class="hint">Справка отвечает по карточке и журналу. Сам агент не запускается.</p>
+      <div id="po-chat-frame" class="po-chat" data-mode="help">
+        <div id="po-chat-badge" class="po-chat-badge" hidden>Агент работает</div>
+        <ol id="po-chat-log" class="po-chat-log" aria-live="polite" tabindex="0"></ol>
+        <p id="po-chat-empty" class="empty-state">Спросите, что агент умеет или что ему поручали. В режиме «Запуск» — поручите задачу.</p>
+        <form id="po-chat-form" class="po-chat-form">
+          <label class="po-sr" for="po-chat-input">Сообщение</label>
+          <textarea id="po-chat-input" rows="3" maxlength="20000" placeholder="Например: что ты умеешь?"></textarea>
+          <div class="po-row">
+            <button type="submit" id="po-chat-send" class="btn btn-primary btn-sm">Спросить</button>
+            <button type="button" id="po-chat-stop" class="btn btn-danger btn-sm" hidden>Прервать</button>
+            <button type="button" id="po-chat-new" class="btn btn-quiet btn-sm">Новый разговор</button>
+            <span id="po-chat-status" class="hint" aria-live="polite"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ══════════ Директор здания ══════════ -->
+  <aside id="po-director" class="po-panel" hidden aria-label="Директор здания">
+    <header class="po-panel-head">
+      <canvas id="po-director-portrait" class="po-portrait" width="64" height="64" aria-hidden="true"></canvas>
+      <div class="po-panel-title">
+        <h2>Директор здания</h2>
+        <p class="po-panel-sub">Скажет, к кому идти. Сам задачи не выполняет.</p>
+      </div>
+      <button type="button" id="po-director-close" class="icon-btn po-close" aria-label="Закрыть директора">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="po-chat" data-mode="help">
+      <ol id="po-director-log" class="po-chat-log" aria-live="polite" tabindex="0"></ol>
+      <p id="po-director-empty" class="empty-state">Например: «кто может разобрать DWG?», «какие агенты новые?», «кого я давно не запускал?»</p>
+      <form id="po-director-form" class="po-chat-form">
+        <label class="po-sr" for="po-director-input">Вопрос директору</label>
+        <textarea id="po-director-input" rows="3" maxlength="6000" placeholder="Например: кто может проверить комплект по политике?"></textarea>
+        <div class="po-row">
+          <button type="submit" id="po-director-send" class="btn btn-primary btn-sm">Спросить</button>
+          <span id="po-director-status" class="hint" aria-live="polite"></span>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div id="po-scrim" class="po-scrim" hidden></div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script src="pixel-office-font.js?v=1"></script>
+  <script src="pixel-office-sprites.js?v=1"></script>
+  <script src="pixel-office-scene.js?v=1"></script>
+  <script src="pixel-office.js?v=1"></script>
+</body>
+</html>

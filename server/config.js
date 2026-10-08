@@ -416,6 +416,42 @@ const config = {
   // бренд Enso-nexus вместо «ENSO Nexus Pilot 1»; появился проверяющий перед отправкой
   promptVersion: '1.4.0',
 
+  /*
+   * Пиксельный офис (ТЗ 08.10.2026): скрытая страница с агентами как
+   * сотрудниками здания. Страница и API живут на OFFICE_PATH (по умолчанию
+   * /office; длинный неугадываемый путь — одна настройка). Входа нет
+   * (решение владельца), поэтому обязательны лимиты: OFFICE_RUNS_PER_HOUR и
+   * недельный потолок расхода (OFFICE_WEEKLY_TOKENS; OFFICE_WEEKLY_USD —
+   * дополнительно, 0 — не считать). Раннер агентов включается только на
+   * сервере (OFFICE_RUNNER=1): запуск из офиса — только для агентов на
+   * сервере. OFFICE_INGEST_KEY — ключ канала сканера и хуков с мака.
+   */
+  officePath: (() => {
+    const raw = (process.env.OFFICE_PATH || '/office').trim();
+    const clean = `/${raw.replace(/^\/+|\/+$/g, '')}`;
+    return /^\/[\w./-]{1,120}$/.test(clean) && clean !== '/' ? clean : '/office';
+  })(),
+  officeEnabled: process.env.OFFICE_ENABLED !== '0',
+  officeIngestKey: (process.env.OFFICE_INGEST_KEY || '').trim(),
+  officeMachine: (process.env.OFFICE_MACHINE || 'server').trim().toLowerCase(),
+  officeRunner: process.env.OFFICE_RUNNER === '1',
+  /*
+   * Чем раннер входит в Claude: `api` — ключом и адресом из .env (ANTHROPIC_API_KEY,
+   * ANTHROPIC_BASE_URL — через шлюз мака), как и вся платформа; `cli` — своим входом
+   * Claude Code на этой машине (ключи платформы из окружения раннера убираются).
+   * Anthropic просит продукты на Agent SDK ходить по ключу API; `cli` — для
+   * собственного рабочего места владельца.
+   */
+  officeRunnerAuth: process.env.OFFICE_RUNNER_AUTH === 'cli' ? 'cli' : 'api',
+  officeRunsPerHour: int('OFFICE_RUNS_PER_HOUR', 20),
+  officeWeeklyTokens: int('OFFICE_WEEKLY_TOKENS', 50_000_000),
+  officeWeeklyUsd: Number(process.env.OFFICE_WEEKLY_USD || 0) || 0,
+  officeRunMaxTurns: int('OFFICE_RUN_MAX_TURNS', 80),
+  officeRunMaxUsd: Number(process.env.OFFICE_RUN_MAX_USD || 5) || 0,
+  officeScanRoots: (process.env.OFFICE_SCAN_ROOTS || path.join(__dirname, '..'))
+    .split(',').map((s) => s.trim()).filter(Boolean),
+  officeScanIntervalMinutes: int('OFFICE_SCAN_INTERVAL_MINUTES', 10),
+
   // Модуль «Нормоконтроль»: своя БД PostgreSQL + pgvector (порт 5433 — на 5432
   // живёт системный PostgreSQL 18 без pgvector) и своё файловое хранилище.
   // База знаний модуля (rules/, templates/, knowledge/) — каталог «нормоконтроль» в корне Web.

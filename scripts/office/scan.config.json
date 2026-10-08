@@ -1,0 +1,8 @@
+{
+  "$comment": "Сканер пиксельного офиса на маке: какие папки обходить (решение владельца 08.10.2026 — только папка Work) и что пропускать. Адрес сервера и ключ канала — в ~/enso/mac/office.env (OFFICE_URL, OFFICE_INGEST_KEY), не здесь.",
+  "machine": "mac",
+  "roots": ["/Users/nikita/Desktop/Work"],
+  "excludeDirs": ["Preference/claude-skills-library", "node_modules", ".venv", "venv", ".git", "ComfyUI", "Library", "dist", "build", "backups", "data"],
+  "maxDepth": 8,
+  "includeSessions": true
+}
