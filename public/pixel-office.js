@@ -200,7 +200,8 @@
     } catch (err) {
       $('po-loading').hidden = true;
       if (!quiet || !state.floors.length) {
-        $('po-error').textContent = `Здание не загрузилось: ${err.message.replace(/\.$/, '')}. Обновите страницу или повторите позже.`;
+        const why = err.message.replace(/\.$/, '');
+        $('po-error').textContent = /Повторите через минуту/.test(why) ? `Здание не загрузилось: сервер не отвечает — повторите через минуту.` : `Здание не загрузилось: ${why.charAt(0).toLowerCase()}${why.slice(1)} — обновите страницу или повторите позже.`;
         $('po-error').hidden = false;
       }
     }
@@ -775,9 +776,10 @@
   }
 
   function onKey(e) {
+    // Esc закрывает тост ошибки даже из поля ввода: ошибка чаще всего появляется после отправки из чата
+    if (e.key === 'Escape' && !$('toast').hidden) { $('toast').hidden = true; return; }
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === 'Escape') {
-      if (!$('toast').hidden) { $('toast').hidden = true; return; }
       if (!$('po-card').hidden || !$('po-director').hidden) closePanels();
       else if (scene.view === 'floor') showFacade();
       return;

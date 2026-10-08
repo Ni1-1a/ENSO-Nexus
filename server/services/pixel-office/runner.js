@@ -14,6 +14,7 @@
  * Поток: init → text (дельты) → tool / tool_result → done | error.
  */
 const fs = require('node:fs');
+const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const config = require('../../config');
 const runs = require('./runs');
@@ -84,21 +85,46 @@ function runnerEnv(runId) {
  * секреты и базы платформы, публикация, удаление с корня, передача данных наружу.
  * Проверяется хуком PreToolUse внутри SDK — до исполнения инструмента.
  */
-const SECRET_PATH = /(^|\/)([^/]*\.env(\.[\w-]+)?|users\.json(\.[\w-]+)?|\.ssh|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key|\.netrc|\.git-credentials|\.npmrc|\.credentials\.json|backups|gateway\.json|app\.db|office\.db|pixel-office\.db)(\/|$)|\/enso\/mac\/|\/\.claude\/\.credentials/i;
+const SECRET_PATH = /(^|\/)([^/]*\.env(\.[\w-]+)?|users\.json(\.[\w-]+)?|\.ssh|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key|\.netrc|\.git-credentials|\.npmrc|\.credentials\.json|\.claude\.json|\.aws|\.docker|\.kube|\.config\/gh|backups|uploads|gateway\.json|[^/]*\.db(-wal|-shm|-journal)?)(\/|$)|^\/proc(\/|$)|\/enso\/mac\/|\/\.claude\/\.credentials/i;
 const SECRET_COMMAND = /(\.e(nv|n\?|\*|\[)|users\.json|printenv|(^|[\s;|&(])env(\s*$|\s*[|;>)])|export\s+-p|\$\{?[A-Z_]*(KEY|TOKEN|SECRET|PASS)[A-Z_]*|\$\{?(ANTHROPIC|OFFICE|KIMI|GEMINI|GIGACHAT|YANDEX|OPENAI)_|\.ssh\b|\.netrc|\.npmrc|git-credentials|\.credentials|backups\/|\/enso\/mac|\bgit\b[^|;&]*\bpush\b|\brm\s+(-[\w-]+\s+)*(\/|~|\.{0,2}\/?\*|\*)|\bcurl\b[^|;&]*(\$|\s-d\s|--data|\s-T\s|--upload-file|\s-F\s|--form)|\bwget\b|\bscp\b|\bssh\b|\brsync\b|\bnc\b|\bncat\b|\bbase64\b)/i;
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash']);
+const NETWORK_TOOLS = new Set(['WebFetch', 'WebSearch']);
+const PATH_KEYS = ['file_path', 'path', 'notebook_path', 'directory'];
+
+/** Настоящий путь (символические ссылки раскрыты) или разрешённый, если файла ещё нет. */
+function realPathOf(target) {
+  try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+}
+
+/** Путь внутри корня репозитория агента: относительные пути считаются от корня. */
+function insideRoot(candidate, repoRoot) {
+  if (!repoRoot) return false;
+  const root = realPathOf(repoRoot);
+  const full = realPathOf(path.resolve(repoRoot, candidate));
+  return full === root || full.startsWith(root + path.sep);
+}
 
 function denyTool(reason) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
 }
 
-/** Решение по вызову инструмента: '' — можно, иначе причина отказа. */
-function toolVeto(toolName, toolInput) {
+/**
+ * Решение по вызову инструмента: '' — можно, иначе причина отказа.
+ * repoRoot — корень репозитория агента: в режиме «только чтение» пути
+ * разрешены только внутри него (белый список), сеть закрыта; в режиме
+ * «edits» (за ключом доступа) действует чёрный список секретов.
+ */
+function toolVeto(toolName, toolInput, { repoRoot = '' } = {}) {
   const input = toolInput && typeof toolInput === 'object' ? toolInput : {};
-  const paths = ['file_path', 'path', 'notebook_path', 'pattern', 'glob', 'directory', 'url'].map((k) => input[k]).filter((v) => typeof v === 'string');
+  const paths = [...PATH_KEYS, 'pattern', 'glob', 'url'].map((k) => input[k]).filter((v) => typeof v === 'string');
   if (paths.some((p) => SECRET_PATH.test(p))) return 'Секреты и базы платформы закрыты для запуска из офиса.';
   if (toolName === 'Bash' && typeof input.command === 'string' && SECRET_COMMAND.test(input.command)) return 'Команда касается секретов, публикации, удаления или передачи данных наружу — для запуска из офиса запрещена.';
-  if (config.officeRunPermissions === 'read' && WRITE_TOOLS.has(toolName)) return 'Запуск из офиса в режиме «только чтение» (OFFICE_RUN_PERMISSIONS=read): изменение файлов и команды отклонены.';
+  if (config.officeRunPermissions === 'read') {
+    if (WRITE_TOOLS.has(toolName)) return 'Запуск из офиса в режиме «только чтение» (OFFICE_RUN_PERMISSIONS=read): изменение файлов и команды отклонены.';
+    if (NETWORK_TOOLS.has(toolName)) return 'Запуск из офиса в режиме «только чтение»: обращения в сеть отклонены.';
+    const filePaths = PATH_KEYS.map((k) => input[k]).filter((v) => typeof v === 'string');
+    if (filePaths.some((p) => !insideRoot(p, repoRoot))) return 'Запуск из офиса в режиме «только чтение»: читать можно только файлы репозитория агента.';
+  }
   return '';
 }
 
@@ -165,6 +191,7 @@ function start({ agent, prompt, resume = '' }) {
 
 async function drive(run, agent, prompt, resume, entry) {
   const { query } = sdk();
+  const repoRoot = repoRootOf(agent);
   let sessionId = resume || '';
   let modelUsed = agent.model || '';
   let streamedChars = 0;
@@ -180,7 +207,7 @@ async function drive(run, agent, prompt, resume, entry) {
     const q = query({
       prompt,
       options: {
-        cwd: repoRootOf(agent),
+        cwd: repoRoot,
         agent: agent.name,
         model: agent.model || undefined,
         resume: resume || undefined,
@@ -192,14 +219,14 @@ async function drive(run, agent, prompt, resume, entry) {
         maxBudgetUsd: config.officeRunMaxUsd > 0 ? config.officeRunMaxUsd : undefined,
         // вопросы «разрешить инструмент?» без человека: секреты и опасное — отказ, остальное — в пользу агента, всё видно в потоке
         canUseTool: async (toolName, input) => {
-          const veto = toolVeto(toolName, input);
+          const veto = toolVeto(toolName, input, { repoRoot });
           emit(entry, { type: 'permission', tool: toolName, input: shortInput(input), allowed: !veto, reason: veto });
           return veto ? { behavior: 'deny', message: veto } : { behavior: 'allow' };
         },
         hooks: {
           PreToolUse: [{
             hooks: [async (hookInput) => {
-              const veto = toolVeto(hookInput.tool_name, hookInput.tool_input);
+              const veto = toolVeto(hookInput.tool_name, hookInput.tool_input, { repoRoot });
               if (veto) emit(entry, { type: 'permission', tool: hookInput.tool_name, input: shortInput(hookInput.tool_input || {}), allowed: false, reason: veto });
               return veto ? denyTool(veto) : {};
             }],
@@ -301,4 +328,4 @@ function isActive(runId) {
   return !!(entry && !entry.finished);
 }
 
-module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv, toolVeto, _setSdk };
+module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv, toolVeto, insideRoot, _setSdk };
