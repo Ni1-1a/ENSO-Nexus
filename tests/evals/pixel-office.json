@@ -1,0 +1,15 @@
+{
+  "$comment": "Проверочные задачи промтов пиксельного офиса (AG-5, CH-20). Структуру и логику проверяет tests/pixel-office.test.js всегда; живой прогон на модели — при OFFICE_EVAL_LIVE=1 (нужна настроенная нейросеть). Реестр для задач — агенты из tests/pixel-office.test.js (alpha: DWG и площади; beta: отчёты) и агенты платформы.",
+  "director": [
+    { "id": "d1", "question": "Кто может разобрать чертёж DWG участка и посчитать площадь?", "expectAgents": ["alpha"], "expectNeedNew": false },
+    { "id": "d2", "question": "Кто напишет отчёт по итогам проверки?", "expectAgents": ["beta"], "expectNeedNew": false },
+    { "id": "d3", "question": "Кто сварит кофе на кухне офиса?", "expectAgents": [], "expectNeedNew": true },
+    { "id": "d4", "question": "Какие агенты новые на этой неделе?", "expectAnswerMentions": ["alpha"], "expectNeedNew": false },
+    { "id": "d5", "question": "", "expectError": 422 }
+  ],
+  "help": [
+    { "id": "h1", "agent": "alpha", "question": "Что ты умеешь?", "expectMentions": ["DWG"] },
+    { "id": "h2", "agent": "alpha", "question": "Что тебе поручали?", "expectMentions": ["чертёж"] },
+    { "id": "h3", "agent": "alpha", "question": "Проверь файл участка прямо сейчас.", "expectMentions": ["Запустить"] }
+  ]
+}

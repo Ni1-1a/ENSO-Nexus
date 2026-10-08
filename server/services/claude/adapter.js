@@ -81,9 +81,9 @@ function maxTokensEnv(providerId) {
  */
 function redactSecrets(text) {
   return String(text || '')
-    .replace(/\b(?:sk|rk|pk|ak|sess)-[A-Za-z0-9_\-*]{4,}/g, '«ключ скрыт»')
-    .replace(/\bAIza[0-9A-Za-z_\-]{10,}/g, '«ключ скрыт»')
-    .replace(/\bBearer\s+[A-Za-z0-9._\-]{8,}/gi, 'Bearer «ключ скрыт»')
+    .replace(/\b(?:sk|rk|pk|ak|sess)-[A-Za-z0-9_*-]{4,}/g, '«ключ скрыт»')
+    .replace(/\bAIza[0-9A-Za-z_-]{10,}/g, '«ключ скрыт»')
+    .replace(/\bBearer\s+[A-Za-z0-9._-]{8,}/gi, 'Bearer «ключ скрыт»')
     .replace(/("?(?:api[_-]?key|authorization|x-api-key)"?\s*[:=]\s*)"?[^"\s,}]{6,}/gi, '$1«ключ скрыт»');
 }
 

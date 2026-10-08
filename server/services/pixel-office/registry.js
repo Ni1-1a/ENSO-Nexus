@@ -71,7 +71,7 @@ function ingestSnapshot(snapshot) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?,?,?)`);
   const update = db.prepare(`UPDATE pixel_office_agents SET source = ?, name = ?, description = ?, purpose = ?, system_prompt = ?, skills = ?, tools = ?, disallowed_tools = ?, mcp = ?, model = ?, floor_hint = ?, repo = ?, repo_root = ?, source_path = ?, content_hash = ?, status = 'active', created_at = ?, modified_at = ?, seen_at = ?, extra = ? WHERE id = ?`);
   const touch = db.prepare("UPDATE pixel_office_agents SET seen_at = ?, status = 'active' WHERE id = ?");
-  const tx = () => {
+  const write = () => {
     for (const raw of snapshot.agents) {
       const a = cleanAgent(raw);
       if (!a.id || !a.name) continue;
@@ -102,7 +102,7 @@ function ingestSnapshot(snapshot) {
     db.prepare('INSERT OR REPLACE INTO pixel_office_meta (key, value) VALUES (?, ?)').run(`scan:${machine}`, JSON.stringify({ at: stamp, agents: seen.size, roots: snapshot.roots || [] }));
   };
   db.exec('BEGIN');
-  try { tx(); db.exec('COMMIT'); } catch (err) { db.exec('ROLLBACK'); throw err; }
+  try { write(); db.exec('COMMIT'); } catch (err) { db.exec('ROLLBACK'); throw err; }
   return counts;
 }
 
@@ -256,7 +256,6 @@ function toPublic(row, { full = false } = {}) {
     disallowedTools: json(row.disallowed_tools, []),
     mcp: json(row.mcp, []),
     permissionMode: extra.permissionMode || '',
-    repoRoot: row.repo_root,
     sourcePath: row.source_path,
     notes: (override && override.notes) || '',
     pendingFileModel: (override && override.pending_file_model) || '',
@@ -297,7 +296,7 @@ function search(query) {
   const q = String(query || '').trim().toLowerCase();
   if (q.length < 2) return [];
   const out = [];
-  for (const row of rows()) {
+  for (const row of rows({ includeHidden: true })) {
     const skills = json(row.skills, []).map((s) => `${s.name} ${s.description}`).join(' ');
     const hay = `${row.name} ${row.description} ${row.purpose} ${skills} ${json(row.tools, []).join(' ')}`.toLowerCase();
     if (hay.includes(q)) out.push(toPublic(row));

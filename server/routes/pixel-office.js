@@ -26,6 +26,23 @@ router.use((req, res, next) => {
 router.use(rateLimit(config.rateLimitGeneral, 'pixel-office'));
 
 const hostOf = (req) => String(req.headers.host || '').split(':')[0].toLowerCase();
+
+/**
+ * Точка подключения доступа (ТЗ, раздел 10): при заданном OFFICE_ACCESS_KEY всё
+ * API офиса, кроме канала машин (у него свой ключ), требует X-Office-Access.
+ * Пустой ключ — вход не нужен (решение владельца 08.10.2026).
+ */
+function sameKey(expected, given) {
+  if (!expected || !given) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(given);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+router.use('/api', (req, res, next) => {
+  if (!config.officeAccessKey || req.path.startsWith('/ingest/')) return next();
+  if (sameKey(config.officeAccessKey, String(req.headers['x-office-access'] || ''))) return next();
+  res.status(401).json({ error: 'Нужен ключ доступа к офису', needKey: true });
+});
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /* ---------------- страница ---------------- */
@@ -149,9 +166,9 @@ router.post('/api/agents/:id/run', rateLimit(config.rateLimitExpensive, 'pixel-o
   try { run = runner.start({ agent, prompt: body.message, resume: body.sessionId || '' }); } catch (err) { return res.status(err.status || 500).json({ error: err.message }); }
   const stream = sse(res);
   stream.send('run', { runId: run.id, agentId: agent.id, model: agent.model });
-  const unsubscribe = runner.subscribe(run.id, (ev) => {
-    stream.send(ev.type, ev);
-    if (ev.type === 'done') { stream.end(); }
+  const unsubscribe = runner.subscribe(run.id, (event) => {
+    stream.send(event.type, event);
+    if (event.type === 'done') { stream.end(); }
   });
   // «close» у req в Node 16+ приходит сразу после чтения тела; отписываемся по закрытию ответа
   res.on('close', () => { if (unsubscribe) unsubscribe(); });
@@ -162,7 +179,7 @@ router.get('/api/runs/:id/events', (req, res) => {
   const run = runs.get(req.params.id);
   if (!run) return res.status(404).json({ error: 'Запуск не найден' });
   const stream = sse(res);
-  const unsubscribe = runner.subscribe(run.id, (ev) => { stream.send(ev.type, ev); if (ev.type === 'done') stream.end(); });
+  const unsubscribe = runner.subscribe(run.id, (event) => { stream.send(event.type, event); if (event.type === 'done') stream.end(); });
   if (!unsubscribe) { stream.send('done', { status: run.status, error: run.error, result: run.result, run }); stream.end(); return; }
   res.on('close', () => unsubscribe());
 });
@@ -189,12 +206,7 @@ router.get('/api/runs/:id', (req, res) => {
 /* ---------------- ingest: канал между машинами ---------------- */
 
 function keyOk(req) {
-  const expected = config.officeIngestKey;
-  const given = String(req.headers['x-office-key'] || '');
-  if (!expected || !given) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(given);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return sameKey(config.officeIngestKey, String(req.headers['x-office-key'] || ''));
 }
 
 function requireKey(req, res, next) {

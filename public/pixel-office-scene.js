@@ -47,8 +47,9 @@
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     const dprInt = Math.min(2, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+    const DEFAULT_FLOORS = [...FLOOR_ORDER, 0].map((n) => ({ n, name: n === 0 ? 'Холл' : '', who: '', agents: [] }));
     const state = {
-      view: 'facade', floor: null, floors: [], byFloor: new Map(), looks: new Map(),
+      view: 'facade', floor: null, floors: DEFAULT_FLOORS, byFloor: new Map(), looks: new Map(),
       frame: 1, lastFrameAt: 0, hits: [], hover: null, highlight: '', highlightUntil: 0,
       cabinFloor: 0, cabinY: floorTop(0) + 10, lift: null, zoom: null, doors: 0, doorsAnim: null,
       scale: 1, logicalW: FACADE_W, logicalH: FACADE_H, raf: 0, dirty: true, destroyed: false, reduced: !!reducedMotion,

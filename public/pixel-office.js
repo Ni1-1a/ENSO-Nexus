@@ -15,7 +15,7 @@
   const API = `${BASE}/api`;
   const POLL_MS = 5000;
   const STATE_RU = { free: 'свободен', working: 'работает', error: 'ошибка последнего запуска', new: 'новый', removed: 'удалён из источника', disabled: 'отключён' };
-  const STATUS_RU = { running: 'идёт', done: 'выполнено', failed: 'ошибка', stopped: 'прервано' };
+  const STATUS_RU = { running: 'выполняется', done: 'готово', failed: 'ошибка', stopped: 'прервано' };
   const ORIGIN_RU = { office: 'офис', 'claude-code': 'Claude Code', platform: 'платформа' };
   const SOURCE_RU = { 'claude-code': 'файл агента Claude Code', 'claude-code-session': 'сессии Claude Code в репозитории', platform: 'платформа', director: 'платформа (директор)' };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,13 +46,14 @@
   }
 
   let toastTimer = null;
+  /** Тост; ошибка не исчезает сама — закрывается нажатием (AX-8). */
   function toast(text, type = 'info') {
     const el = $('toast');
-    el.textContent = text;
+    el.textContent = type === 'error' ? `${text} Нажмите, чтобы закрыть.` : text;
     el.dataset.type = type;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, type === 'error' ? 7000 : 3000);
+    if (type !== 'error') toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
   }
 
   function fmtDate(iso) {
@@ -71,10 +72,45 @@
   }
   const fmtNum = (n) => Number(n || 0).toLocaleString('ru-RU');
 
-  async function api(path, opts = {}) {
-    const res = await fetch(`${API}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, cache: 'no-store' });
+  const KEY_STORE = 'enso-office-access';
+  let accessKey = '';
+  try { accessKey = localStorage.getItem(KEY_STORE) || ''; } catch { accessKey = ''; }
+  const accessHeaders = () => (accessKey ? { 'X-Office-Access': accessKey } : {});
+
+  /** Сервер попросил ключ доступа: форма показывается один раз, ключ хранится в браузере. */
+  let keyWaiters = null;
+  function askKey(message) {
+    const form = $('po-key');
+    const errEl = $('po-key-error');
+    form.hidden = false;
+    if (message) { errEl.textContent = message; errEl.hidden = false; }
+    $('po-key-input').focus();
+    if (keyWaiters) return keyWaiters;
+    keyWaiters = new Promise((resolve) => {
+      form.addEventListener('submit', function onSubmit(e) {
+        e.preventDefault();
+        const value = $('po-key-input').value.trim();
+        if (!value) { errEl.textContent = 'Введите ключ.'; errEl.hidden = false; return; }
+        accessKey = value;
+        try { localStorage.setItem(KEY_STORE, value); } catch { /* приватный режим */ }
+        form.removeEventListener('submit', onSubmit);
+        form.hidden = true;
+        errEl.hidden = true;
+        keyWaiters = null;
+        resolve(value);
+      });
+    });
+    return keyWaiters;
+  }
+
+  async function api(path, opts = {}, retry = true) {
+    const res = await fetch(`${API}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', ...accessHeaders(), ...(opts.headers || {}) }, cache: 'no-store' });
     let body = null;
     try { body = await res.json(); } catch { body = {}; }
+    if (res.status === 401 && body.needKey && retry) {
+      await askKey(accessKey ? 'Ключ не подошёл — проверьте и введите снова.' : '');
+      return api(path, opts, false);
+    }
     if (!res.ok) {
       const err = new Error(body.error || `Сервер ответил ${res.status}`);
       err.status = res.status;
@@ -85,10 +121,11 @@
 
   /** POST с ответом-потоком событий: onEvent(name, data); отмена — signal. */
   async function streamPost(path, body, onEvent, signal) {
-    const res = await fetch(`${API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+    const res = await fetch(`${API}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...accessHeaders() }, body: JSON.stringify(body), signal });
     if (!res.ok) {
       let data = {};
       try { data = await res.json(); } catch { data = {}; }
+      if (res.status === 401 && data.needKey) { await askKey(accessKey ? 'Ключ не подошёл — проверьте и введите снова.' : ''); return streamPost(path, body, onEvent, signal); }
       const err = new Error(data.error || `Сервер ответил ${res.status}`);
       err.status = res.status;
       throw err;
@@ -144,8 +181,6 @@
       scene.setData({ floors: body.floors, directorState: 'free' });
       $('po-loading').hidden = true;
       $('po-error').hidden = true;
-      $('po-canvas-wrap').hidden = false;
-      scene.resize();
       renderFloorChips();
       renderFeed();
       if (state.agent && state.agents.has(state.agent.id)) {
@@ -279,6 +314,14 @@
 
   async function openCard(id, tab = 'overview') {
     $('po-card-error').hidden = true;
+    $('po-director').hidden = true;
+    const known = state.agents.get(id);
+    // панель открывается сразу: имя из реестра здания, остальное — «загружается» (UI-12)
+    $('po-card-name').textContent = known ? known.name : 'Агент';
+    $('po-card-purpose').textContent = known ? (known.purpose || '') : '';
+    $('po-card-loading').hidden = false;
+    $('po-card').setAttribute('aria-busy', 'true');
+    if ($('po-card').hidden) openPanel($('po-card'));
     try {
       const body = await api(`/agents/${encodeURIComponent(id)}`);
       state.agent = body.agent;
@@ -286,11 +329,13 @@
       if (state.models.length === 0) await loadModels();
       renderCard();
       setTab(tab);
-      $('po-director').hidden = true;
-      if ($('po-card').hidden) openPanel($('po-card'));
       renderFloorChips();
     } catch (err) {
-      toast(err.message, 'error');
+      $('po-card-error').textContent = `Карточка не загрузилась: ${err.message}. Закройте панель и откройте агента снова.`;
+      $('po-card-error').hidden = false;
+    } finally {
+      $('po-card-loading').hidden = true;
+      $('po-card').removeAttribute('aria-busy');
     }
   }
 
@@ -309,6 +354,9 @@
     note.textContent = run.ok ? '' : `Запуск недоступен: ${run.reason}`;
     note.hidden = run.ok;
     $('po-act-hide').hidden = a.source === 'director';
+    $('po-act-hide').textContent = a.hidden ? 'Вернуть в офис' : 'Скрыть из офиса';
+    $('po-act-hide').classList.toggle('btn-danger', !a.hidden);
+    $('po-act-hide').classList.toggle('btn-quiet', !!a.hidden);
     $('po-act-move').hidden = a.source === 'director';
   }
 
@@ -427,15 +475,33 @@
     sel.focus();
   }
 
+  /** Скрыть агента с этажа или вернуть; подтверждение глаголом внутри карточки (TX-1: без системного «ОК»). */
   async function hideAgent() {
     const a = state.agent;
-    if (!window.confirm(`Убрать «${a.name}» из офиса? Запись и журнал сохранятся, вернуть можно через поиск.`)) return;
-    try {
-      await api(`/agents/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
-      closePanels();
-      await loadFloors();
-      toast('Агент убран из офиса');
-    } catch (err) { toast(err.message, 'error'); }
+    if (a.hidden) {
+      try {
+        await api(`/agents/${encodeURIComponent(a.id)}/restore`, { method: 'POST' });
+        await loadFloors({ quiet: true });
+        await openCard(a.id);
+        toast('Агент возвращён в офис');
+      } catch (err) { toast(err.message, 'error'); }
+      return;
+    }
+    const existing = $('po-hide-box');
+    if (existing) { existing.remove(); return; }
+    const box = h('div', { id: 'po-hide-box', class: 'po-row', role: 'group', 'aria-label': 'Подтверждение' },
+      h('span', { class: 'hint', text: `Скрыть «${a.name}» из офиса? Запись и журнал сохранятся; вернуть можно из карточки, найдя агента поиском.` }),
+      h('button', { class: 'btn btn-danger btn-sm', type: 'button', text: 'Скрыть', onclick: async () => {
+        try {
+          await api(`/agents/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
+          closePanels();
+          await loadFloors();
+          toast('Агент скрыт: найти и вернуть его можно поиском');
+        } catch (err) { toast(err.message, 'error'); }
+      } }),
+      h('button', { class: 'btn btn-quiet btn-sm', type: 'button', text: 'Отмена', onclick: () => box.remove() }));
+    $('po-run-note').before(box);
+    box.querySelector('button').focus();
   }
 
   function setTab(tab) {
@@ -475,7 +541,7 @@
             h('h4', { text: r.status === 'failed' ? 'Ошибка' : 'Итог' }), h('pre', { text: (r.status === 'failed' && r.error) ? r.error : (r.result || '—') }),
             r.filesChanged.length ? h('h4', { text: 'Изменённые файлы' }) : null,
             r.filesChanged.length ? h('pre', { text: r.filesChanged.join('\n') }) : null,
-            h('h4', { text: 'Расход' }), h('p', { text: `вход ${fmtNum(r.inputTokens + r.cacheReadTokens + r.cacheWriteTokens)} · выход ${fmtNum(r.outputTokens)} токенов${r.costUsd ? ` · ${r.costUsd.toFixed(3)} USD` : ''}${r.turns ? ` · ходов ${r.turns}` : ''}` }))));
+            h('h4', { text: 'Расход' }), h('p', { text: `вход ${fmtNum(r.inputTokens + r.cacheReadTokens + r.cacheWriteTokens)} · выход ${fmtNum(r.outputTokens)} токенов${r.costUsd ? ` · ${r.costUsd.toLocaleString('ru-RU', { maximumFractionDigits: 3 })} USD` : ''}${r.turns ? ` · ходов ${r.turns}` : ''}` }))));
       }
     } catch (err) {
       $('po-card-error').textContent = `Журнал не загрузился: ${err.message}`;
@@ -693,6 +759,7 @@
       const body = await api(`/search?q=${encodeURIComponent(q)}`);
       if (!body.agents.length) { toast('Агент не найден: попробуйте другое слово'); return; }
       const first = body.agents[0];
+      if (first.hidden) { await openCard(first.id); toast(`${first.name} скрыт из офиса — вернуть можно кнопкой в карточке`); return; }
       goToFloor(first.floor);
       scene.highlight(first.id);
       toast(body.agents.length > 1 ? `Найдено: ${body.agents.length}, первый — ${first.name}` : `Найден: ${first.name}`);
@@ -718,6 +785,8 @@
     $('po-facade').addEventListener('click', showFacade);
     $('po-search').addEventListener('submit', search);
     $('po-director-btn').addEventListener('click', openDirector);
+    $('po-empty-director').addEventListener('click', openDirector);
+    $('toast').addEventListener('click', () => { $('toast').hidden = true; });
     $('po-card-close').addEventListener('click', closePanels);
     $('po-director-close').addEventListener('click', closePanels);
     $('po-scrim').addEventListener('click', closePanels);
@@ -742,9 +811,23 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadFloors({ quiet: true }); });
   }
 
+  /** Режим нейросети на странице (AG-9): облако, локальная или демо — из /api/health платформы. */
+  async function loadAiBadge() {
+    const el = $('po-ai-badge');
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      const body = await res.json();
+      const mode = body.aiMode === 'live' ? 'облако' : body.aiMode === 'local' ? 'локальная' : 'демо';
+      el.textContent = `Нейросеть: ${mode}${body.model ? ` · ${body.model}` : ''}`;
+    } catch {
+      el.textContent = 'Нейросеть: режим неизвестен';
+    }
+  }
+
   async function init() {
     scene = window.PixelScene.create($('po-canvas'), { onHover, onClick, reducedMotion: reduced });
     wire();
+    loadAiBadge();
     await loadFloors();
     setLiftButtons();
     state.pollTimer = setInterval(() => { if (!document.hidden) loadFloors({ quiet: true }); }, POLL_MS);

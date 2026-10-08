@@ -104,7 +104,7 @@ function fmtDate(iso) {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const STATUS_RU = { running: 'идёт', done: 'выполнено', failed: 'ошибка', stopped: 'прервано' };
+const STATUS_RU = { running: 'выполняется', done: 'готово', failed: 'ошибка', stopped: 'прервано' };
 
 function runsText(agentId) {
   const { runs: list } = runs.list({ agentId, limit: 20 });

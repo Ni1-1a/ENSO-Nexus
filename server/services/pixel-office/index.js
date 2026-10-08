@@ -30,7 +30,7 @@ function scanLocal() {
   const roots = config.officeScanRoots.filter((r) => r && fs.existsSync(r));
   const snapshot = scanner.scan({ roots, machine: config.officeMachine, ...floors.scanDefaults() });
   const counts = registry.ingestSnapshot(snapshot);
-  lastScan = { at: snapshot.scannedAt, roots, agents: snapshot.agents.length, counts };
+  lastScan = { at: snapshot.scannedAt, agents: snapshot.agents.length, counts };
   return lastScan;
 }
 
@@ -89,14 +89,21 @@ function shutdown() {
   dbModule.close();
 }
 
+/** Сводка снимка без путей файловой системы: наружу уходят только дата и число агентов. */
+function scanBrief(meta) {
+  return meta && typeof meta === 'object' ? { at: meta.at, agents: meta.agents } : null;
+}
+
 function status() {
   return {
     machine: config.officeMachine,
     runner: config.officeRunner,
     runnerReady: config.officeRunner && !!runner.sdk(),
-    path: config.officePath,
+    runnerAuth: config.officeRunnerAuth,
+    runPermissions: config.officeRunPermissions,
+    accessKey: !!config.officeAccessKey,
     lastScan,
-    scans: { mac: registry.meta('scan:mac'), server: registry.meta('scan:server') },
+    scans: { mac: scanBrief(registry.meta('scan:mac')), server: scanBrief(registry.meta('scan:server')) },
     limits: runs.limits(),
     floors: floors.floors(),
   };

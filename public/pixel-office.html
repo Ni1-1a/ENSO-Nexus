@@ -32,8 +32,21 @@
       <input id="po-q" type="search" maxlength="80" placeholder="Например: DWG" autocomplete="off">
       <button type="submit" class="btn btn-quiet btn-sm">Найти</button>
     </form>
+    <span id="po-ai-badge" class="po-ai-badge" aria-live="polite">Нейросеть: определяется…</span>
     <button type="button" id="po-director-btn" class="btn btn-primary btn-sm">Директор</button>
   </header>
+
+  <!-- ключ доступа: показывается, только если сервер его требует (OFFICE_ACCESS_KEY) -->
+  <form id="po-key" class="po-key card" hidden>
+    <h2>Ключ доступа к офису</h2>
+    <p class="hint">Сервер закрыт ключом OFFICE_ACCESS_KEY. Введите его один раз — он сохранится в этом браузере.</p>
+    <div class="field">
+      <label for="po-key-input">Ключ</label>
+      <input id="po-key-input" type="password" autocomplete="off" placeholder="Например: 9f3c…">
+    </div>
+    <p id="po-key-error" class="mod-error" role="alert" hidden></p>
+    <div class="po-row"><button type="submit" class="btn btn-primary btn-sm">Открыть офис</button></div>
+  </form>
 
   <main class="po-main" id="content">
     <section class="po-stage" aria-label="Здание">
@@ -41,18 +54,18 @@
         <h1 id="po-h1">Офисное здание</h1>
         <p id="po-sub" class="toolbar-note">Все агенты, которых вы создали, — на своих этажах. Выберите этаж лифтом или клавишами 1–5, Esc — назад к фасаду.</p>
       </div>
-      <!-- состояние «загрузка»: подпись видна, пустого экрана нет -->
-      <p id="po-loading" class="hint" aria-live="polite">Здание загружается…</p>
       <!-- состояние «ошибка» -->
       <p id="po-error" class="mod-error" role="alert" hidden></p>
-      <div id="po-canvas-wrap" class="po-canvas-wrap" tabindex="0" hidden>
+      <!-- здание рисуется сразу пустым (скелет повторяет итоговую раскладку, UI-14); подпись загрузки — поверх -->
+      <div id="po-canvas-wrap" class="po-canvas-wrap" tabindex="0">
         <canvas id="po-canvas" role="img" aria-label="Офисное здание в разрезе: пять этажей, шахта лифта и холл с директором"></canvas>
+        <p id="po-loading" class="po-loading hint" aria-live="polite">Здание загружается…</p>
         <div id="po-tip" class="po-tip" role="status" hidden></div>
       </div>
       <!-- агенты выбранного этажа — те же персонажи кнопками: клавиатура и вспомогательные технологии -->
       <div id="po-floor-list" class="po-chips" role="group" aria-label="Агенты этажа"></div>
-      <!-- состояние «пусто» -->
-      <p id="po-empty" class="empty-state" hidden>Здесь пока никто не работает. Создайте агента в Claude Code — он появится на этаже сам.</p>
+      <!-- состояние «пусто»: что сделать дальше и кнопка (TX-8) -->
+      <p id="po-empty" class="empty-state" hidden>Здесь пока никто не работает. Создайте агента в Claude Code — он появится на этаже сам, или <button type="button" id="po-empty-director" class="btn btn-quiet btn-sm">спросите директора</button>, кто уже умеет нужное.</p>
     </section>
 
     <section class="po-feed card" aria-label="Что происходило">
@@ -80,8 +93,10 @@
       <button type="button" id="po-act-ask" class="btn btn-quiet btn-sm">Спросить</button>
       <button type="button" id="po-act-run" class="btn btn-primary btn-sm">Запустить</button>
       <button type="button" id="po-act-move" class="btn btn-quiet btn-sm">Переместить на этаж</button>
-      <button type="button" id="po-act-hide" class="btn btn-danger btn-sm">Убрать из офиса</button>
+      <button type="button" id="po-act-hide" class="btn btn-danger btn-sm">Скрыть из офиса</button>
     </div>
+    <!-- состояние «загрузка» карточки -->
+    <p id="po-card-loading" class="hint" aria-live="polite" hidden>Карточка загружается…</p>
     <p id="po-run-note" class="hint" hidden></p>
     <div class="segmented po-tabs" role="tablist" aria-label="Разделы карточки">
       <button type="button" role="tab" aria-selected="true" data-tab="overview">Обзор</button>
@@ -150,10 +165,10 @@
         <label class="po-inline">Статус
           <select id="po-journal-status">
             <option value="">все</option>
-            <option value="done">выполнено</option>
+            <option value="done">готово</option>
             <option value="failed">ошибка</option>
             <option value="stopped">прервано</option>
-            <option value="running">идёт</option>
+            <option value="running">выполняется</option>
           </select>
         </label>
         <label class="po-inline">С даты <input id="po-journal-from" type="date"></label>
@@ -201,7 +216,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
       </button>
     </header>
-    <div class="po-chat" data-mode="help">
+    <div class="po-chat po-tab" data-mode="help">
       <ol id="po-director-log" class="po-chat-log" aria-live="polite" tabindex="0"></ol>
       <p id="po-director-empty" class="empty-state">Например: «кто может разобрать DWG?», «какие агенты новые?», «кого я давно не запускал?»</p>
       <form id="po-director-form" class="po-chat-form">

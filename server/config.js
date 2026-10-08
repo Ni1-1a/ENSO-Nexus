@@ -433,6 +433,19 @@ const config = {
   })(),
   officeEnabled: process.env.OFFICE_ENABLED !== '0',
   officeIngestKey: (process.env.OFFICE_INGEST_KEY || '').trim(),
+  /*
+   * Точка подключения доступа (ТЗ, раздел 10): пусто — вход не нужен (решение
+   * владельца); задано — всё API офиса, кроме канала машин, требует заголовок
+   * X-Office-Access с этим ключом, страница спрашивает его один раз и хранит в браузере.
+   */
+  officeAccessKey: (process.env.OFFICE_ACCESS_KEY || '').trim(),
+  /*
+   * Что разрешать агенту при запуске из офиса без человека у экрана: `edits` —
+   * свои инструменты и правила репозитория, вопросы «разрешить?» решаются в
+   * пользу агента, кроме секретов, публикации и удаления (см. runner.js);
+   * `read` — только чтение: Bash, Edit, Write, NotebookEdit отклоняются.
+   */
+  officeRunPermissions: process.env.OFFICE_RUN_PERMISSIONS === 'read' ? 'read' : 'edits',
   officeMachine: (process.env.OFFICE_MACHINE || 'server').trim().toLowerCase(),
   officeRunner: process.env.OFFICE_RUNNER === '1',
   /*
@@ -443,6 +456,12 @@ const config = {
    * собственного рабочего места владельца.
    */
   officeRunnerAuth: process.env.OFFICE_RUNNER_AUTH === 'cli' ? 'cli' : 'api',
+  // Умолчания лимитов — оценки исполнителя ТЗ до решения владельца («объём подписки
+  // Max в неделю»): 20 запусков в час — один запуск в три минуты, быстрее человек
+  // поручения не формулирует; 50 млн токенов в неделю — порядок недельного расхода
+  // Claude Code при ежедневной работе (с кэшем); 80 ходов — вдвое больше типичной
+  // задачи ревизора (≈ 40 вызовов инструментов); 5 USD — потолок одного запуска
+  // на Opus 5.5 ($4/$20 за 1 млн), на Haiku это сотни запусков.
   officeRunsPerHour: int('OFFICE_RUNS_PER_HOUR', 20),
   officeWeeklyTokens: int('OFFICE_WEEKLY_TOKENS', 50_000_000),
   officeWeeklyUsd: Number(process.env.OFFICE_WEEKLY_USD || 0) || 0,

@@ -28,3 +28,20 @@
 - В превью-вкладке `requestAnimationFrame` замедлен — анимация лифта на снимках застаёт переход; проверять состояние через `window.__pixelOffice.scene.view`.
 - `launchd` не читает `~/Desktop` (TCC), поэтому сканер мака живёт в хуках Claude Code (`SessionStart`), а не в расписании.
 - В тестах дочерние процессы (хук, сканер) запускаются асинхронно: сервер живёт в том же процессе и обязан отвечать ребёнку; живой LM Studio на машине разработчика отрезан `LOCAL_AI_BASE_URL=http://127.0.0.1:9/v1`.
+
+## Выкладка на VPS (за владельцем, после зелёного вердикта RL-1)
+
+На сервере 80.78.248.62 на 08.10.2026: Node 22, `/opt/enso` без git и без `.claude/agents` (выкладка 07.10 была
+до коммита агентов), `@anthropic-ai/claude-agent-sdk` не установлен, в `.env` нет ключей `OFFICE_*`.
+
+1. Выложить дерево с коммитом офиса (штатно — `git push vps main` с зелёным отчётом; пока хуки сервера не
+   установлены — `git archive HEAD | ssh root@80.78.248.62 tar -x -C /opt/enso` плюс `chown --reference`).
+2. На сервере: `cd /opt/enso && npm install --omit=dev` (появится Claude Agent SDK, 5 МБ).
+3. В `/opt/enso/.env` добавить:
+   `OFFICE_INGEST_KEY=<ключ из ~/enso/mac/office.env на маке>`, `OFFICE_RUNNER=1`, `OFFICE_MACHINE=server`,
+   при желании `OFFICE_PATH=/<длинный-неугадываемый-путь>`, `OFFICE_RUNS_PER_HOUR`, `OFFICE_WEEKLY_TOKENS`.
+   Раннер ходит в Claude ключом платформы через шлюз мака (`OFFICE_RUNNER_AUTH=api`); счёт Anthropic API на
+   08.10.2026 пуст — до пополнения запуск из офиса будет честно отказывать «закончились средства».
+4. `systemctl restart enso`; проверить снаружи `https://enso-nexus.com/office/api/status`.
+5. На маке: `node scripts/office/scan.js` — первый снимок (дальше хуки Claude Code шлют его сами, не чаще раза
+   в 10 минут); очередь журнала досылается при следующем событии хука.

@@ -26,10 +26,13 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-lift-btn[aria-current="true"] { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 .po-lift-btn:focus-visible, .po-chip:focus-visible, .po-close:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .po-search { display: flex; gap: var(--sp-6); align-items: center; margin-left: auto; }
+.po-ai-badge { font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.po-key { max-width: 420px; margin: var(--sp-16) auto 0; }
+#toast[data-type="error"] { cursor: pointer; }
 .po-search input { width: 150px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: var(--sp-6) var(--sp-10); border-radius: var(--radius-pill); border: 1px solid var(--stroke); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13); }
 .po-search input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); }
 @media (max-width: 800px) {
-  .po-title { display: none; }
+  .po-title, .po-ai-badge { display: none; }
   .po-search { margin-left: 0; flex: 1 1 100%; }
   .po-search input { flex: 1; width: auto; }
 }
@@ -40,7 +43,8 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-stage { min-width: 0; }
 .po-stage-head h1 { font-family: var(--font-display); font-size: var(--fs-26); margin: 0 0 var(--sp-4); }
 .po-stage-head .toolbar-note { margin: 0 0 var(--sp-12); color: var(--text-2); font-size: var(--fs-13); max-width: 72ch; }
-.po-canvas-wrap { position: relative; width: 100%; overflow-x: auto; overflow-y: hidden; border-radius: var(--radius); background: var(--panel-solid); box-shadow: var(--shadow); }
+.po-canvas-wrap { position: relative; width: 100%; min-height: 320px; overflow-x: auto; overflow-y: hidden; border-radius: var(--radius); background: var(--panel-solid); box-shadow: var(--shadow); }
+.po-loading { position: absolute; top: var(--sp-8); right: var(--sp-12); margin: 0; padding: var(--sp-2) var(--sp-8); border-radius: var(--radius-pill); background: var(--panel-solid); box-shadow: var(--shadow); }
 .po-canvas-wrap:focus-within { box-shadow: var(--shadow), var(--focus-ring); }
 #po-canvas { display: block; image-rendering: pixelated; width: 100%; height: auto; cursor: pointer; touch-action: pan-x pan-y; }
 #po-canvas[data-view="floor"] { width: auto; max-width: none; }
@@ -98,7 +102,8 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 }
 /* текст карточки лежит на плотной бумаге внутри стекла */
 .po-panel > * { position: relative; }
-.po-panel-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--sp-12); align-items: start; margin-bottom: var(--sp-12); }
+/* шапка панели — на бумаге, текст не лежит на блюре (UI-4) */
+.po-panel-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--sp-12); align-items: start; margin-bottom: var(--sp-12); padding: var(--sp-12); border-radius: var(--radius); background: var(--panel-solid); box-shadow: var(--shadow); }
 .po-portrait { width: 64px; height: 64px; image-rendering: pixelated; border-radius: var(--radius-sm); background: var(--panel-solid); box-shadow: var(--shadow); }
 .po-panel-title h2 { margin: 0; font-size: var(--fs-20); font-family: var(--font-display); overflow-wrap: anywhere; }
 .po-panel-sub { margin: var(--sp-2) 0 0; color: var(--text-2); font-size: var(--fs-13); }
@@ -151,7 +156,7 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-modes { margin-bottom: var(--sp-8); }
 .po-chat { position: relative; border: 2px solid var(--stroke); border-radius: var(--radius); padding: var(--sp-12); transition: border-color var(--dur-base) var(--ease); }
 .po-chat[data-mode="run"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.po-chat-badge { position: absolute; top: calc(-1 * var(--sp-10)); left: var(--sp-16); padding: 0 var(--sp-10); border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-contrast); font-size: var(--fs-11); font-weight: var(--fw-semibold); letter-spacing: var(--ls-caps); text-transform: uppercase; line-height: 20px; }
+.po-chat-badge { position: absolute; top: calc(-1 * var(--sp-10)); left: var(--sp-16); padding: 0 var(--sp-10); border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-contrast); font-size: var(--fs-11); font-weight: var(--fw-semibold); line-height: 20px; }
 .po-chat-log { list-style: none; margin: 0 0 var(--sp-10); padding: 0; display: flex; flex-direction: column; gap: var(--sp-8); max-height: 46vh; overflow: auto; }
 .po-msg { max-width: 92%; padding: var(--sp-8) var(--sp-12); border-radius: var(--radius); font-size: var(--fs-13); line-height: var(--lh-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .po-msg[data-role="user"] { align-self: flex-end; background: var(--accent); color: var(--accent-contrast); }

@@ -85,7 +85,7 @@ async function get(cfg, apiPath) {
 /* ---------------- очередь ---------------- */
 
 /** Ответы, после которых повторять бессмысленно: сервер разобрал запрос и отказал по содержанию. */
-const PERMANENT = new Set([400, 413, 422]);
+const PERMANENT = new Set([400, 422]);
 
 function enqueue(cfg, apiPath, body) {
   fs.mkdirSync(cfg.queueDir, { recursive: true });
@@ -110,7 +110,7 @@ async function flush(cfg, { max = 200 } = {}) {
       fs.unlinkSync(full);
       sent++;
     } catch (err) {
-      // 400/413/422 — запись сервер не примет никогда: убрать из очереди; 403 (ключ ещё не вписан),
+      // 400/422 — запись сервер не примет никогда: убрать из очереди; 403 (ключ ещё не вписан), 413 (пока велик лимит),
       // 404 (офис ещё не выложен), 429, 5xx — временно, остаётся до следующего раза
       if (PERMANENT.has(err.status)) { log(cfg, `очередь: ${file} отвергнута сервером (${err.status}): ${err.message}`); fs.unlinkSync(full); continue; }
       log(cfg, `очередь: сервер недоступен (${err.message}); осталось ${files.length - sent}`);

@@ -112,7 +112,7 @@ function main() {
   console.log(`окружение: ${ENV_FILE}`);
   console.log(`хуки Claude Code: ${SETTINGS} (SessionStart, SubagentStop, SessionEnd)`);
   console.log(`очередь: ${QUEUE_DIR}`);
-  console.log(`ключ канала (вписать в OFFICE_INGEST_KEY на сервере): ${key}`);
+  console.log(`ключ канала — в ${ENV_FILE} (OFFICE_INGEST_KEY); тот же ключ вписать в .env сервера`);
   console.log('хуки подхватываются новыми сессиями Claude Code; первый снимок — node scripts/office/scan.js');
 }
 

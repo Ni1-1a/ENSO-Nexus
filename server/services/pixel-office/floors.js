@@ -67,7 +67,9 @@ function assignFloor(agent) {
 /** Список мозгов и разрешение коротких имён (opus → полный идентификатор). */
 function models() {
   const cfg = officeConfig();
-  return cfg.models.map((m) => ({ id: String(m.id), label: String(m.label || m.id), hint: String(m.hint || ''), price: m.price || null }));
+  const pricing = require('../pricing');
+  // тариф — только из общего справочника платформы (CD-4), в конфигурации офиса цен нет
+  return cfg.models.map((m) => ({ id: String(m.id), label: String(m.label || m.id), hint: String(m.hint || ''), price: pricing.priceFor(String(m.id)) }));
 }
 
 function resolveModel(value) {

@@ -26,6 +26,12 @@ const TOOL_INPUT_CHARS = 1200;
 const TOOL_RESULT_CHARS = 1500;
 const FILE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
+/** Корень репозитория агента — из строки реестра (в карточку наружу не отдаётся). */
+function repoRootOf(agent) {
+  const row = require('./registry').rowOf(agent.id);
+  return row ? row.repo_root : '';
+}
+
 function sdk() {
   try { return require('@anthropic-ai/claude-agent-sdk'); } catch { return null; }
 }
@@ -42,20 +48,53 @@ function availability(agent) {
     return { ok: false, reason: `Файл агента лежит на машине «${agent.machine}», а раннер — на «${config.officeMachine}»: запуск из офиса только для агентов на сервере (решение владельца 08.10.2026).` };
   }
   if (!sdk()) return { ok: false, reason: 'Claude Agent SDK не установлен на сервере: выполните npm install в папке платформы.' };
-  if (!agent.repoRoot || !fs.existsSync(agent.repoRoot)) return { ok: false, reason: 'Папка репозитория агента не найдена на этой машине.' };
+  if (!repoRootOf(agent) || !fs.existsSync(repoRootOf(agent))) return { ok: false, reason: 'Папка репозитория агента не найдена на этой машине.' };
   const limits = runs.limits();
   if (limits.blocked) return { ok: false, reason: limits.reason, limits };
   if (agent.runningRunId) return { ok: false, reason: 'У этого агента уже идёт запуск из офиса — дождитесь его завершения или прервите.' };
   return { ok: true, reason: '' };
 }
 
-/** Окружение процесса агента: ключи платформы либо собственный вход Claude Code (OFFICE_RUNNER_AUTH). */
+/*
+ * Окружение процесса агента — по белому списку (CD-3): системные переменные,
+ * настройки Claude Code и, в режиме `api`, только ключ и адрес Anthropic.
+ * Ключи других провайдеров, ключ канала офиса и прочие секреты .env в процесс
+ * агента не попадают. В режиме `cli` ключей Anthropic тоже нет — агент входит
+ * своим входом Claude Code.
+ */
+const ENV_KEEP = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'TMP', 'TEMP', 'TERM', 'NODE_ENV', 'NODE_OPTIONS', 'NODE_EXTRA_CA_CERTS', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'CLAUDE_CONFIG_DIR']);
+const ENV_ANTHROPIC = new Set(['ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN']);
 function runnerEnv(runId) {
-  const env = { ...process.env, ENSO_OFFICE_RUN_ID: runId };
-  if (config.officeRunnerAuth === 'cli') {
-    for (const key of ['ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN']) delete env[key];
+  const env = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (ENV_KEEP.has(key) || key.startsWith('CLAUDE_CODE_')) env[key] = value;
+    else if (config.officeRunnerAuth !== 'cli' && ENV_ANTHROPIC.has(key)) env[key] = value;
   }
+  env.ENSO_OFFICE_RUN_ID = runId;
   return env;
+}
+
+/*
+ * Что агенту нельзя при запуске из офиса, даже если его файл это разрешает:
+ * секреты и базы платформы, публикация, удаление с корня, передача данных наружу.
+ * Проверяется хуком PreToolUse внутри SDK — до исполнения инструмента.
+ */
+const SECRET_PATH = /(^|\/)(\.env(\.[\w-]+)?|users\.json(\.[\w-]+)?|\.ssh|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key|backups|gateway\.json|app\.db|office\.db|pixel-office\.db)(\/|$)/i;
+const SECRET_COMMAND = /(\.env\b|users\.json|printenv|(^|[\s;|&])env(\s*$|\s*[|;>])|export\s+-p|\.ssh\b|backups\/|git\s+push|rm\s+-rf?\s+[/~]|curl\b[^|]*\s(-d|--data|-T|--upload-file)\b|\bscp\b|\bssh\b|\brsync\b)/i;
+const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash']);
+
+function denyTool(reason) {
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
+}
+
+/** Решение по вызову инструмента: '' — можно, иначе причина отказа. */
+function toolVeto(toolName, toolInput) {
+  const input = toolInput && typeof toolInput === 'object' ? toolInput : {};
+  const paths = ['file_path', 'path', 'notebook_path', 'pattern', 'directory'].map((k) => input[k]).filter((v) => typeof v === 'string');
+  if (paths.some((p) => SECRET_PATH.test(p))) return 'Секреты и базы платформы закрыты для запуска из офиса.';
+  if (toolName === 'Bash' && typeof input.command === 'string' && SECRET_COMMAND.test(input.command)) return 'Команда касается секретов, публикации, удаления или передачи данных наружу — для запуска из офиса запрещена.';
+  if (config.officeRunPermissions === 'read' && WRITE_TOOLS.has(toolName)) return 'Запуск из офиса в режиме «только чтение» (OFFICE_RUN_PERMISSIONS=read): изменение файлов и команды отклонены.';
+  return '';
 }
 
 function entryOf(runId) {
@@ -73,7 +112,7 @@ function emit(entry, event) {
 function subscribe(runId, listener) {
   const entry = entryOf(runId);
   if (!entry) return null;
-  for (const ev of entry.buffer) listener(ev);
+  for (const event of entry.buffer) listener(event);
   if (entry.finished) return () => {};
   entry.emitter.on('event', listener);
   return () => entry.emitter.off('event', listener);
@@ -136,7 +175,7 @@ async function drive(run, agent, prompt, resume, entry) {
     const q = query({
       prompt,
       options: {
-        cwd: agent.repoRoot,
+        cwd: repoRootOf(agent),
         agent: agent.name,
         model: agent.model || undefined,
         resume: resume || undefined,
@@ -144,10 +183,20 @@ async function drive(run, agent, prompt, resume, entry) {
         includePartialMessages: true,
         maxTurns: config.officeRunMaxTurns,
         maxBudgetUsd: config.officeRunMaxUsd > 0 ? config.officeRunMaxUsd : undefined,
-        // вопросы «разрешить инструмент?» без человека решаются в пользу агента и видны в потоке
+        // вопросы «разрешить инструмент?» без человека: секреты и опасное — отказ, остальное — в пользу агента, всё видно в потоке
         canUseTool: async (toolName, input) => {
-          emit(entry, { type: 'permission', tool: toolName, input: shortInput(input) });
-          return { behavior: 'allow' };
+          const veto = toolVeto(toolName, input);
+          emit(entry, { type: 'permission', tool: toolName, input: shortInput(input), allowed: !veto, reason: veto });
+          return veto ? { behavior: 'deny', message: veto } : { behavior: 'allow' };
+        },
+        hooks: {
+          PreToolUse: [{
+            hooks: [async (hookInput) => {
+              const veto = toolVeto(hookInput.tool_name, hookInput.tool_input);
+              if (veto) emit(entry, { type: 'permission', tool: hookInput.tool_name, input: shortInput(hookInput.tool_input || {}), allowed: false, reason: veto });
+              return veto ? denyTool(veto) : {};
+            }],
+          }],
         },
         env: runnerEnv(run.id),
         stderr: (data) => { const line = String(data || '').trim(); if (line) emit(entry, { type: 'log', text: line.slice(0, 500) }); },
@@ -161,10 +210,10 @@ async function drive(run, agent, prompt, resume, entry) {
         continue;
       }
       if (msg.type === 'stream_event') {
-        const ev = msg.event || {};
-        if (!msg.parent_tool_use_id && ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta' && ev.delta.text) {
-          streamedChars += ev.delta.text.length;
-          emit(entry, { type: 'text', delta: ev.delta.text });
+        const streamEvent = msg.event || {};
+        if (!msg.parent_tool_use_id && streamEvent.type === 'content_block_delta' && streamEvent.delta && streamEvent.delta.type === 'text_delta' && streamEvent.delta.text) {
+          streamedChars += streamEvent.delta.text.length;
+          emit(entry, { type: 'text', delta: streamEvent.delta.text });
         }
         continue;
       }
@@ -245,4 +294,4 @@ function isActive(runId) {
   return !!(entry && !entry.finished);
 }
 
-module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv };
+module.exports = { availability, start, stop, subscribe, isActive, humanError, sdk, runnerEnv, toolVeto };
