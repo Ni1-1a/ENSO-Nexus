@@ -179,8 +179,36 @@ function moduleTitle(key) {
   return { tz: 'Анализ ТЗ', site: 'Посадка здания', doc: 'Проверка документа', normo: 'Нормоконтроль', gge: 'Контроль ГГЭ', akty: 'Акты (АОСР)', ntd: 'Вопрос по нормам' }[key] || key;
 }
 
+/** Встроенные агенты Claude Code — в холле; id стабилен («b-<имя>»), хук журнала пишет их запуски по тому же id. */
+const { BUILTIN_AGENTS, builtinId } = require('./builtin-agents');
+
+function builtinAgents() {
+  return BUILTIN_AGENTS.map((b) => ({
+    id: builtinId(b.name),
+    source: 'builtin',
+    machine: 'platform',
+    name: b.name,
+    description: b.description,
+    purpose: b.purpose,
+    systemPrompt: 'Встроенный агент Claude Code: системный промт входит в сам Claude Code и в файлах владельца не хранится.',
+    skills: [],
+    tools: b.tools,
+    disallowedTools: [],
+    mcp: [],
+    model: '',
+    floorHint: null, // этаж — правилом по источнику (builtin → холл), а не меткой файла
+    repo: 'Claude Code',
+    repoRoot: '',
+    sourcePath: 'встроен в Claude Code',
+    createdAt: '2026-10-09T00:00:00.000Z',
+    modifiedAt: '2026-10-09T00:00:00.000Z',
+    contentHash: crypto.createHash('sha1').update(['builtin-v2', b.name, b.description, b.purpose, b.tools.join(',')].join('\u0000')).digest('hex'),
+    extra: { builtin: true },
+  }));
+}
+
 function syncPlatformAgents() {
-  return ingestSnapshot({ machine: 'platform', agents: platformAgents() });
+  return ingestSnapshot({ machine: 'platform', agents: [...platformAgents(), ...builtinAgents()] });
 }
 
 /* ---------------- чтение ---------------- */
@@ -331,6 +359,7 @@ function patch(id, body) {
     const n = Number(b.floor);
     if (!floors.floorNumbers().has(n)) { const e = new Error(`Такого этажа нет: укажите один из ${[...floors.floorNumbers()].sort().join(', ')}`); e.status = 422; throw e; }
     if (row.source === 'director' && n !== 0) { const e = new Error('Директор всегда в холле'); e.status = 422; throw e; }
+    if (row.source === 'builtin' && n !== 0) { const e = new Error('Встроенные агенты Claude Code сидят в холле'); e.status = 422; throw e; }
     changes.floor = n;
     changes.floor_manual = 1;
   }
@@ -342,6 +371,7 @@ function patch(id, body) {
   }
   if (b.model !== undefined) {
     if (typeof b.model !== 'string') { const e = new Error('Поле model должно быть строкой'); e.status = 400; throw e; }
+    if (row.source === 'builtin') { const e = new Error('Нейросеть встроенного агента задаёт сессия Claude Code, из офиса она не меняется'); e.status = 422; throw e; }
     const next = b.model.trim();
     if (next && !floors.knownModel(next)) { const e = new Error('Такой модели нет в списке мозгов офиса'); e.status = 422; throw e; }
     const current = effectiveModel(row, overrideOf(id));
@@ -440,5 +470,5 @@ function seedFloors() {
 module.exports = {
   ingestSnapshot, platformAgents, syncPlatformAgents, list, get, rowOf, floorsWithAgents, search, patch, hide, unhide,
   requestFileModel, pendingFileModels, pendingDone, modelHistory, summaryForDirector, effectiveModel, meta, seedFloors, stateOf,
-  DIRECTOR_ID,
+  DIRECTOR_ID, BUILTIN_AGENTS, builtinId, builtinAgents,
 };

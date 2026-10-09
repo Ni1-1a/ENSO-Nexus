@@ -85,7 +85,7 @@
 
     function floorLogicalWidth(n, scale) {
       const agents = state.byFloor.get(n) || [];
-      const need = CELL_X0 + Math.max(1, agents.length) * CELL + 20;
+      const need = CELL_X0 + Math.max(1, agents.length) * CELL + (n === 0 ? 3 * CELL + 20 : 20);
       return Math.max(Math.floor(containerWidth() / scale), need);
     }
 
@@ -168,7 +168,21 @@
       Sprites.drawCharacter(c, Sprites.DIRECTOR_LOOK, dx, dy, u, { state: state.directorState || 'free', frame });
       Sprites.drawReception(c, dx - 6, dy + 24, u);
       hits.push({ kind: 'director', x: dx, y: dy, w: 32, h: 40 });
+      // встроенные агенты Claude Code — в холле между директором и дверью
+      const staff = hallStaff();
+      staff.slice(0, 6).forEach((a, i) => {
+        const agentX = ROOM_X + 172 + i * 14;
+        const agentY = top + HALL_H - 26;
+        Sprites.drawMini(c, lookOf(a), agentX, agentY, u, { state: a.state, frame: frame + i * 7 });
+        if (state.highlight === a.id && frame % 2 === 0) px(PAL.yellow, agentX - 1, agentY - 5, 14, 1);
+        hits.push({ kind: 'agent', agent: a, x: agentX, y: agentY - 4, w: 13, h: 18 });
+      });
       hits.push({ kind: 'floor', floor: 0, x: ROOM_X, y: top, w: FACADE_W - ROOM_X - 4, h: HALL_H - 2, below: true });
+    }
+
+    /** Обитатели холла, кроме директора: встроенные агенты Claude Code. */
+    function hallStaff() {
+      return (state.byFloor.get(0) || []).filter((a) => a.source !== 'director');
     }
 
     function plural(n) {
@@ -200,13 +214,24 @@
       Sprites.drawPlant(c, logicalW - 18, 90, u);
       // табличка этажа: номер крупно, название — под ним
       Font.draw(c, n === 0 ? 'Холл' : `Этаж ${n}`, 36 * u, 8 * u, PAL.ink, u * 2);
-      Font.draw(c, Font.fit(floor ? floor.name : '', 100), 36 * u, 28 * u, PAL.gray3, u);
+      if (n !== 0) Font.draw(c, Font.fit(floor ? floor.name : '', 100), 36 * u, 28 * u, PAL.gray3, u);
       if (n === 0) {
         const dx = CELL_X0 + 40;
         Sprites.drawCharacter(c, Sprites.DIRECTOR_LOOK, dx, 66, u, { state: state.directorState || 'free', frame });
         Sprites.drawReception(c, dx - 6, 92, u);
         Font.draw(c, 'Директор здания', dx * u, 112 * u, PAL.ink, u);
         hits.push({ kind: 'director', x: dx, y: 66, w: 32, h: 40 });
+        // встроенные агенты Claude Code — за столами правее стойки директора
+        hallStaff().forEach((a, i) => {
+          const agentX = CELL_X0 + 3 * CELL + 20 + i * CELL; // правее подписи «Директор здания»
+          const agentY = 70;
+          if (state.highlight === a.id) { px(PAL.yellow, agentX - 2, agentY - 2, 36, 38); px(PAL.wall, agentX - 1, agentY - 1, 34, 36); }
+          if (state.hover && state.hover.agent && state.hover.agent.id === a.id) px(PAL.white, agentX - 1, agentY - 1, 34, 36);
+          Sprites.drawCharacter(c, lookOf(a), agentX, agentY, u, { state: a.state, frame: frame + i * 5 });
+          const label = Font.fit(a.name, CELL - 4);
+          Font.draw(c, label, (agentX + 16) * u - Math.round(Font.width(label) * u / 2), 107 * u, PAL.ink, u);
+          hits.push({ kind: 'agent', agent: a, x: agentX, y: agentY, w: 32, h: 34 });
+        });
         return;
       }
       agents.forEach((a, i) => {

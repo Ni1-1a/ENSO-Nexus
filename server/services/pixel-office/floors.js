@@ -57,7 +57,10 @@ function assignFloor(agent) {
   const name = String(agent.name || '');
   for (const rule of cfg.floorRules || []) {
     if (!known.has(Number(rule.floor))) continue;
-    if (rule.source && rule.source === agent.source) return { floor: Number(rule.floor), confirmed: true, reason: `правило: источник ${rule.source}` };
+    if (rule.source && rule.source === agent.source) {
+      const why = { builtin: 'встроенный агент Claude Code — всегда в холле', director: 'директор — всегда в холле', platform: 'агент платформы' }[rule.source] || `правило: источник ${rule.source}`;
+      return { floor: Number(rule.floor), confirmed: true, reason: why };
+    }
     if (rule.pathRegex && new RegExp(rule.pathRegex, 'i').test(sourcePath)) return { floor: Number(rule.floor), confirmed: true, reason: `правило по пути: ${rule.pathRegex}` };
     if (rule.nameRegex && new RegExp(rule.nameRegex, 'i').test(name)) return { floor: Number(rule.floor), confirmed: true, reason: `правило по имени: ${rule.nameRegex}` };
   }

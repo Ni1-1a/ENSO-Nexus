@@ -29,7 +29,7 @@
     {
       "n": 0,
       "name": "Холл",
-      "who": "Директор здания"
+      "who": "Директор здания и встроенные агенты Claude Code"
     }
   ],
   "defaultFloor": 3,
@@ -37,6 +37,10 @@
   "floorRules": [
     {
       "source": "director",
+      "floor": 0
+    },
+    {
+      "source": "builtin",
       "floor": 0
     },
     {

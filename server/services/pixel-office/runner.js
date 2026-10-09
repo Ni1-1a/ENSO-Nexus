@@ -45,11 +45,12 @@ function sdk() {
 /** Можно ли запустить агента здесь и сейчас: {ok, reason}. */
 function availability(agent) {
   if (!agent) return { ok: false, reason: 'Агент не найден' };
-  if (!config.officeRunner) return { ok: false, reason: 'Раннер на этой машине выключен: запуск агентов из офиса включается на сервере (OFFICE_RUNNER=1).' };
   if (agent.source === 'director') return { ok: false, reason: 'Директор направляет к агентам, а сам задачи не выполняет.' };
+  if (agent.source === 'builtin') return { ok: false, reason: 'Встроенный агент Claude Code вызывается из сессии Claude Code — его запуски оттуда попадают в журнал.' };
   if (agent.source === 'platform') return { ok: false, reason: 'Агент платформы работает в своём модуле: откройте модуль в проекте.' };
   if (agent.source === 'claude-code-session') return { ok: false, reason: 'Это рабочее место сессий Claude Code: его журнал пополняют сами сессии, из офиса оно не запускается.' };
   if (agent.status === 'removed') return { ok: false, reason: 'Агент удалён из источника — запускать нечего.' };
+  if (!config.officeRunner) return { ok: false, reason: 'Раннер на этой машине выключен: запуск агентов из офиса включается на сервере (OFFICE_RUNNER=1).' };
   if (agent.machine !== config.officeMachine) {
     return { ok: false, reason: `Файл агента лежит на машине «${agent.machine}», а раннер — на «${config.officeMachine}»: запуск из офиса только для агентов на сервере (решение владельца 08.10.2026).` };
   }

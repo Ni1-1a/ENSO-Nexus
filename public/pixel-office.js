@@ -17,7 +17,7 @@
   const STATE_RU = { free: 'свободен', working: 'работает', error: 'ошибка последнего запуска', new: 'новый', removed: 'удалён из источника', disabled: 'отключён' };
   const STATUS_RU = { running: 'выполняется', done: 'готово', failed: 'ошибка', stopped: 'прервано' };
   const ORIGIN_RU = { office: 'офис', 'claude-code': 'Claude Code', platform: 'платформа' };
-  const SOURCE_RU = { 'claude-code': 'файл агента Claude Code', 'claude-code-session': 'сессии Claude Code в репозитории', platform: 'платформа', director: 'платформа (директор)' };
+  const SOURCE_RU = { 'claude-code': 'файл агента Claude Code', 'claude-code-session': 'сессии Claude Code в репозитории', platform: 'платформа', director: 'платформа (директор)', builtin: 'встроенный агент Claude Code' };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const state = {
@@ -246,6 +246,13 @@
     empty.hidden = agents.length > 0 || current === 0;
     if (current === 0) {
       box.append(h('button', { class: 'po-chip', type: 'button', onclick: openDirector }, miniCanvas('director', 'free', 20), 'Директор здания', h('span', { class: 'po-chip-state', text: 'в холле' })));
+      // встроенные агенты Claude Code сидят в холле рядом с директором
+      for (const a of agents.filter((x) => x.source !== 'director')) {
+        box.append(h('button', {
+          class: 'po-chip', type: 'button', 'data-state': a.state, 'aria-pressed': state.agent && state.agent.id === a.id ? 'true' : 'false',
+          title: `${a.purpose || a.name} · встроен в Claude Code`, onclick: () => openCard(a.id),
+        }, miniCanvas(a.id, a.state, 20), a.name, h('span', { class: 'po-chip-state', text: STATE_RU[a.state] || a.state })));
+      }
       return;
     }
     for (const a of agents) {
@@ -284,7 +291,7 @@
     tip.replaceChildren();
     if (hit.kind === 'agent') {
       const a = hit.agent;
-      tip.append(h('b', { text: a.name }), h('span', { text: a.purpose || '' }), h('br'), h('span', { class: 'po-tip-model', text: `${STATE_RU[a.state] || a.state} · ${a.model}` }));
+      tip.append(h('b', { text: a.name }), h('span', { text: a.purpose || '' }), h('br'), h('span', { class: 'po-tip-model', text: `${STATE_RU[a.state] || a.state} · ${a.source === 'builtin' ? 'нейросеть сессии' : a.model}` }));
     } else {
       tip.append(h('b', { text: 'Директор здания' }), h('span', { text: 'Подскажет, к кому идти' }));
     }
@@ -353,7 +360,7 @@
     $('po-card-purpose').textContent = a.purpose || '';
     $('po-card-floor').textContent = floorLabel(a.floor) + (a.floorConfirmed ? '' : ' (этаж не подтверждён)');
     $('po-card-state').textContent = STATE_RU[a.state] || a.state;
-    $('po-card-model').textContent = a.model;
+    $('po-card-model').textContent = a.source === 'builtin' ? 'нейросеть сессии' : a.model;
     window.PixelSprites.drawPortrait($('po-portrait'), window.PixelSprites.character(a.id), { state: a.state });
     const run = a.runAvailability || { ok: false, reason: '' };
     const runBtn = $('po-act-run');
@@ -365,7 +372,7 @@
     $('po-act-hide').textContent = a.hidden ? 'Вернуть в офис' : 'Скрыть из офиса';
     $('po-act-hide').classList.toggle('btn-danger', !a.hidden);
     $('po-act-hide').classList.toggle('btn-quiet', !!a.hidden);
-    $('po-act-move').hidden = a.source === 'director';
+    $('po-act-move').hidden = a.source === 'director' || a.source === 'builtin';
   }
 
   function renderCard() {
@@ -414,6 +421,10 @@
     if (!state.models.some((m) => m.id === a.model)) sel.append(h('option', { value: a.model, text: a.model }));
     sel.value = a.model;
     const note = $('po-model-note');
+    // у встроенного агента нейросеть задаёт сессия Claude Code — из офиса не меняется
+    sel.disabled = a.source === 'builtin';
+    if (a.source === 'builtin') { sel.replaceChildren(h('option', { value: '', text: 'Как у сессии Claude Code' })); note.textContent = 'Встроенный агент работает на нейросети той сессии Claude Code, из которой его вызвали. Фактическая модель видна в журнале.'; $('po-model-reset').hidden = true; $('po-model-write').hidden = true; $('po-model-pending').hidden = true; return; }
+    $('po-model-reset').hidden = false;
     if (a.modelOverride) note.textContent = `Переопределено в офисе; в файле агента: ${a.modelOwn || 'не указана'}. Действует со следующего запуска.`;
     else if (a.modelOwn) note.textContent = `Из файла агента (${a.modelRaw}).`;
     else note.textContent = `Модель в источнике не указана — действует умолчание офиса (${state.defaultModel}).`;

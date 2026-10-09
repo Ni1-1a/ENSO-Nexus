@@ -209,6 +209,10 @@ test('офис: этажи собраны — агенты по меткам и 
   assert.ok(beta, 'beta без правила — на третьем');
   assert.equal(beta.floorConfirmed, false);
   assert.ok(byN[0].agents.some((a) => a.id === 'director'));
+  // встроенные агенты Claude Code — в холле (решение владельца 09.10.2026)
+  const hallBuiltins = byN[0].agents.filter((a) => a.source === 'builtin').map((a) => a.name).sort();
+  assert.deepEqual(hallBuiltins, ['Explore', 'Plan', 'claude', 'claude-code-guide', 'general-purpose', 'statusline-setup'].sort());
+  assert.ok(byN[0].agents.every((a) => a.source === 'director' || a.source === 'builtin'), 'в холле только директор и встроенные агенты');
   assert.ok(byN[1].agents.some((a) => a.id === 'p-tz'), 'агент платформы «Анализ ТЗ» на первом');
   assert.ok(byN[3].agents.some((a) => a.id === sessionAgentId), 'рабочее место Claude Code');
   assert.ok(['new', 'free'].includes(byN[4].agents.find((a) => a.id === alphaId).state));
@@ -559,9 +563,22 @@ test('хук: SubagentStop пишет запуск агента с запрос�
   // повтор того же события не множит записи
   await runNode([hookPath], { input: JSON.stringify(event), env: hookEnv() });
   assert.equal((await api(`/office/api/runs?agent=${alphaId}&origin=claude-code`)).body.runs.filter((r) => r.request === 'Проверь ветку по политике').length, 1);
-  // встроенный субагент (Explore) — не агент владельца, записи нет
+  // встроенный субагент Claude Code (Explore) — пишется в журнал агента холла b-explore
   await runNode([hookPath], { input: JSON.stringify({ ...event, agent_type: 'Explore', agent_id: 'ag2' }), env: hookEnv() });
-  assert.equal((await api('/office/api/runs?origin=claude-code')).body.runs.filter((r) => r.request === 'Проверь ветку по политике').length, 1);
+  const explore = (await api('/office/api/runs?agent=b-explore')).body;
+  assert.equal(explore.total, 1);
+  assert.equal(explore.runs[0].request, 'Проверь ветку по политике');
+  // неизвестный тип субагента (например, агент плагина) — записи нет
+  const before = (await api('/office/api/runs?origin=claude-code')).body.total;
+  await runNode([hookPath], { input: JSON.stringify({ ...event, agent_type: 'some-plugin:agent', agent_id: 'ag5' }), env: hookEnv() });
+  assert.equal((await api('/office/api/runs?origin=claude-code')).body.total, before);
+  const card = (await api('/office/api/agents/b-explore')).body;
+  assert.equal(card.agent.floor, 0);
+  assert.match(card.agent.floorReason, /всегда в холле/);
+  assert.equal(card.run.ok, false);
+  assert.equal((await api('/office/api/agents/b-explore', { method: 'PATCH', headers: jsonHeaders, body: JSON.stringify({ floor: 3 }) })).status, 422);
+  assert.equal((await api('/office/api/agents/b-explore', { method: 'PATCH', headers: jsonHeaders, body: JSON.stringify({ model: 'claude-haiku-5-5' }) })).status, 422);
+  assert.match(card.run.reason, /из сессии Claude Code/);
 });
 
 test('хук: SessionEnd пишет сессию за рабочее место Claude Code репозитория', async () => {

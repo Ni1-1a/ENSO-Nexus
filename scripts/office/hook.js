@@ -26,6 +26,8 @@ const client = require('./office-client');
 const scanner = require('../../server/services/pixel-office/scanner');
 
 const MAX_TEXT = 60_000;
+const { BUILTIN_AGENTS, builtinId } = require('../../server/services/pixel-office/builtin-agents');
+const BUILTIN_NAMES = new Set(BUILTIN_AGENTS.map((b) => b.name));
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -116,10 +118,12 @@ function buildRecord(event, cfg) {
   const repoRoot = repoRootOf(cwd);
   if (hook === 'SubagentStop') {
     const file = agentFileFor(repoRoot, event.agent_type);
-    if (!file) return null; // встроенный субагент (Explore, Plan…) — не агент владельца
+    // встроенный субагент Claude Code (Explore, Plan…) — сидит в холле под стабильным id
+    const builtin = !file && BUILTIN_NAMES.has(String(event.agent_type || ''));
+    if (!file && !builtin) return null; // агент плагина или неизвестный — не в здании
     const t = readTranscript(event.agent_transcript_path || '');
     return {
-      agentId: scanner.stableId('a', cfg.machine, file),
+      agentId: builtin ? builtinId(event.agent_type) : scanner.stableId('a', cfg.machine, file),
       origin: 'claude-code',
       machine: cfg.machine,
       externalId: `${cfg.machine}:${event.session_id || ''}:${event.agent_id || crypto.randomUUID()}`,
