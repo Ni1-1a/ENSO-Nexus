@@ -454,10 +454,12 @@ test('директор: структурный ответ по схеме, им�
   office.chat._setCallFns({ route: async () => ({ provider: 'lmstudio' }), structured: async () => ({ text: 'не json' }) });
   const bad = await sseEvents('/office/api/director', { message: 'кто?' });
   assert.equal(bad.events.find((e) => e.event === 'error').data.status, 502);
-  // нейросеть недоступна — честный отказ 503
+  // нейросеть недоступна — честный отказ 503 (в живом прогоне OFFICE_EVAL_LIVE=1 локальная модель доступна — проверка неприменима)
   office.chat._setCallFns({});
-  const none = await sseEvents('/office/api/director', { message: 'кто?' });
-  assert.equal(none.events.find((e) => e.event === 'error').data.status, 503);
+  if (process.env.OFFICE_EVAL_LIVE !== '1') {
+    const none = await sseEvents('/office/api/director', { message: 'кто?' });
+    assert.equal(none.events.find((e) => e.event === 'error').data.status, 503);
+  }
   assert.equal((await api('/office/api/director', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ message: '' }) })).status, 422);
 });
 
