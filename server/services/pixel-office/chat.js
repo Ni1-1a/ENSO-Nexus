@@ -6,7 +6,7 @@
  * JSON Schema, проверка кодом; имена агентов в ответе сверяются с реестром).
  *
  * Все вызовы моделей — через services/claude/adapter.js (CD-4). Учёт
- * обращений — служебная сессия «Пиксельный офис» в основной базе, как у
+ * обращений — служебная сессия «Офис» в основной базе, как у
  * «Виртуального офиса»; хозяин сессии — владелец платформы (офис — его
  * инструмент, расход его).
  */
@@ -48,7 +48,7 @@ function ensureServiceSession(host = '') {
   db.prepare(`INSERT INTO sessions (id, token, token_hash, status, device_id, user_id, prompt_version, origin_host, title, project_id, created_at, updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     id, '', crypto.createHash('sha256').update(crypto.randomBytes(32)).digest('hex'), 'service', '',
-    (owner && owner.id) || '', config.promptVersion, host, 'Пиксельный офис', 'legacy', now(), now());
+    (owner && owner.id) || '', config.promptVersion, host, 'Офис', 'legacy', now(), now());
   open().prepare('INSERT OR REPLACE INTO pixel_office_meta (key, value) VALUES (?, ?)').run('service-session', id);
   return id;
 }

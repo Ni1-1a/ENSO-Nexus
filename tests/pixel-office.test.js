@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Пиксельный офис (ТЗ 08.10.2026): реестр из снимков сканера, этажи по
+ * Офис (ТЗ 08.10.2026): реестр из снимков сканера, этажи по
  * правилам и меткам, ручные поля переживают пересканирование, журнал
  * запусков с защитой от повторов, лимиты, скрытый маршрут с noindex,
  * канал ingest по ключу, справка и директор на подменённой модели, хук
@@ -185,7 +185,7 @@ test('офис: страница по прямому адресу с noindex, ro
   const page = await api('/office');
   assert.equal(page.status, 200);
   assert.match(page.body, /<meta name="robots" content="noindex, nofollow, noarchive">/);
-  assert.match(page.body, /Пиксельный офис/);
+  assert.match(page.body, /Офис/);
   assert.equal(page.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
   const robots = await api('/robots.txt');
   assert.equal(robots.status, 200);
@@ -855,7 +855,7 @@ test('задачи справки: промт закрывает каждую з
     console.log(`[eval] ${t.id}: ${ok ? 'ок' : 'мимо'} — ${done ? `${names.join(', ') || 'никто'}; needNew=${done.data.needNew}; ${done.data.answer.slice(0, 120)}` : 'нет ответа'}`);
     if (ok) passed++;
   }
-  console.log(`[eval] пиксельный офис: ${passed}/${total} = ${Math.round((passed / total) * 100)} % (норма CH-20 ≥ 95 %)`);
+  console.log(`[eval] офис: ${passed}/${total} = ${Math.round((passed / total) * 100)} % (норма CH-20 ≥ 95 %)`);
   assert.ok(passed / total >= 0.95, `живой набор промтов: ${passed}/${total}`);
 });
 

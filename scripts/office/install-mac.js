@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Установка части пиксельного офиса на маке (ТЗ, разделы 4 и 9):
+ * Установка части офиса на маке (ТЗ, разделы 4 и 9):
  *   1) ~/enso/mac/office.env — адрес сервера и ключ канала (ключ генерируется,
  *      тот же ключ нужно вписать в OFFICE_INGEST_KEY на сервере);
  *   2) хуки Claude Code в ~/.claude/settings.json — SessionStart (снимок агентов,
@@ -93,7 +93,7 @@ function main() {
   const url = String(args.url || env.OFFICE_URL || 'https://enso-nexus.com/office');
   const key = String(args.key || env.OFFICE_INGEST_KEY || crypto.randomBytes(24).toString('hex'));
   const text = [
-    '# Пиксельный офис — канал мака с сервером платформы (scripts/office/office-client.js).',
+    '# Офис — канал мака с сервером платформы (scripts/office/office-client.js).',
     '# Тот же OFFICE_INGEST_KEY должен стоять в .env сервера. Файл в git не уезжает.',
     `OFFICE_URL=${url}`,
     `OFFICE_INGEST_KEY=${key}`,

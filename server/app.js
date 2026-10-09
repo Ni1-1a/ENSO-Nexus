@@ -55,7 +55,7 @@ function createApp() {
   // до 2 МБ (текст документа в теле): раньше общий стоял первым и молча делал их
   // потолок недостижимым — JSON больше 256 КБ получал 413 (аудит 02.09.2026).
   const jsonBody = express.json({ limit: '256kb' });
-  // канал сканера пиксельного офиса несёт снимок на мегабайты (промты агентов) — у него свой парсер в роутере
+  // канал сканера офиса несёт снимок на мегабайты (промты агентов) — у него свой парсер в роутере
   const officeIngest = `${config.officePath}/api/ingest/`;
   app.use((req, res, next) => ((/^\/api\/(tz|doccheck)(\/|$)/.test(req.path) || req.path.startsWith(officeIngest)) ? next() : jsonBody(req, res, next)));
   // модуль «Датасет» — отдельный роутер: свои таблицы, свой доступ, вне сессий
@@ -73,7 +73,7 @@ function createApp() {
   app.use('/api/print', logErrorResponses, require('./routes/print').router);
   // проекты платформы: единица работы, внутри которой живут модули (2026-09-02)
   app.use('/api/projects', logErrorResponses, require('./routes/projects').router);
-  // «Пиксельный офис» — скрытая страница с агентами как сотрудниками здания (08.10.2026):
+  // «Офис» — скрытая страница с агентами как сотрудниками здания (08.10.2026):
   // своя база pixel-office.db, маршрут вне меню (config.officePath), robots.txt закрывает его
   if (config.officeEnabled) {
     const pixelOffice = require('./routes/pixel-office');

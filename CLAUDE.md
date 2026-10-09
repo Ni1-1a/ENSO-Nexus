@@ -69,7 +69,7 @@ server/
   routes/provenance.js граф связей, «откуда это», журнал со ссылками (/api/sessions/:id/provenance/*, /journal)
   routes/projects.js   проекты платформы: список со сводкой, создание, свойства, отметки
   routes/ntd.js        «Вопрос по нормам»: вопросы проекта, 202 + опрос, мягкое удаление
-  routes/pixel-office.js «Пиксельный офис» (08.10.2026): скрытый путь OFFICE_PATH, API, SSE, канал машин по ключу, robots.txt
+  routes/pixel-office.js «Офис» (08.10.2026): скрытый путь OFFICE_PATH, API, SSE, канал машин по ключу, robots.txt
   middleware/index.js  rate limit, sessionAuth (токен сессии), userAuth/optionalUser (X-User-Token), sessionOwner, заголовки, ошибки
   services/
     ai/registry.js      возможности и лимиты моделей — единственный источник правды
@@ -122,7 +122,7 @@ server/
     dxf.js              рукописный writer DXF R12
     ntd-cite.js         сверка ссылок на нормы с выдержками базы — одна на «Вопрос по нормам» и обсуждение фрагмента
     ntd-ask.js          «Вопрос по нормам»: таблица ntd_questions, поиск → модель → сверка, ответ в фоне
-    pixel-office/       «Пиксельный офис»: своя SQLite pixel-office.db, сканер агентов .claude/agents, реестр, журнал запусков, лимиты, раннер (Claude Agent SDK), справка и директор
+    pixel-office/       «Офис»: своя SQLite pixel-office.db, сканер агентов .claude/agents, реестр, журнал запусков, лимиты, раннер (Claude Agent SDK), справка и директор
     kb.js               RAG по базе знаний (таблица kb_chunks; 9572 чанка на конец августа 2026, актуальное — /api/health → kb.chunks)
     doc-vision.js       VLM-OCR сканов: poppler + выбранная модель (LM Studio — запасная)
     pipeline.js         оркестрация анализа, прогресс, события
@@ -133,7 +133,7 @@ public/           index.html + app.js + styles.css, без фреймворка 
   hub.js          главная: список проектов, стол проекта, окно проекта, переключатель вида
   ntd.html + ntd.js + ntd.css  модуль 7 «Вопрос по нормам»: форма, ответ со статусами ссылок, вопросы проекта
   print.html + print.js + print.css  вкладка «Разбор PDF по форматам» вне каркаса проектов (дверь на главной рядом с офисом)
-  pixel-office.html + .js + .css, pixel-office-scene.js, -sprites.js, -font.js  скрытый «Пиксельный офис» (/office): здание на Canvas, карточка, чат, директор
+  pixel-office.html + .js + .css, pixel-office-scene.js, -sprites.js, -font.js  скрытый «Офис» (/office): здание на Canvas, карточка, чат, директор
   boot.js         до отрисовки: тема и вид (data-theme, data-view) на всех страницах
   auth.js         вход по «Фамилия Имя», токен человека в X-User-Token
   viewer.js       SVG-viewer плана: зум, панорамирование, слои, выделения
@@ -193,4 +193,4 @@ public/           index.html + app.js + styles.css, без фреймворка 
 - `docs/modules/volume.md` — «Объём здания»: объёмная модель варианта через Blender (2026-10-07)
 - `docs/modules/bezopasnost.md` — Безопасность (аудит 02.09.2026, решения владельца)
 - `docs/modules/provenance.md` — Происхождение: структурный журнал, «Откуда это», граф связей (2026-10-07)
-- `docs/modules/pixel-office.md` — «Пиксельный офис»: агенты как сотрудники здания (2026-10-08)
+- `docs/modules/pixel-office.md` — «Офис»: агенты как сотрудники здания (2026-10-08)

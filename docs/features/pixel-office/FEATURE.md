@@ -1,4 +1,4 @@
-# Паспорт функции: Пиксельный офис
+# Паспорт функции: Офис
 
 <!-- Заполнен исполнителем ТЗ 08.10.2026. Автор ТЗ и владелец — Никита. Разделы 6, 7, 10, 13 дополняет ревизор. -->
 
@@ -6,7 +6,7 @@
 
 | Поле | Значение |
 |---|---|
-| Название | Пиксельный офис |
+| Название | Офис |
 | Slug | `pixel-office` |
 | Владелец | Никита (владелец платформы) |
 | Статус | Готово <!-- решение владельца 09.10.2026: выложено на сервер, статус «Эксперимент» не нужен --> |
@@ -69,8 +69,8 @@
 
 ## 8. Данные и интерфейсы
 
-- **Таблицы:** своя база `data/pixel-office.db` (SQLite, как вся платформа — CD-2; ТЗ говорило о PostgreSQL, отклонение см. ADR): `pixel_office_agents` (реестр из снимков), `pixel_office_overrides` (этаж, заметки, назначение, мозги, скрытие, отложенная запись модели), `pixel_office_runs` (журнал; уникальный `external_id` от повторов хука), `pixel_office_model_changes`, `pixel_office_floors`, `pixel_office_meta`. Служебная сессия учёта «Пиксельный офис» в основной `sessions` (`status='service'`), расход — в `usage_events`, хозяин — владелец платформы.
-- **Маршруты:** при заданном `OFFICE_ACCESS_KEY` всё API, кроме канала машин, требует заголовок `X-Office-Access` (точка подключения авторизации из раздела 10 ТЗ; по умолчанию пусто — вход не нужен по решению владельца). `GET <OFFICE_PATH>` — страница; `GET …/api/floors`, `/api/agents/:id`, `PATCH /api/agents/:id`, `DELETE /api/agents/:id`, `POST /api/agents/:id/restore`, `POST /api/agents/:id/write-model`, `POST /api/agents/:id/ask` (SSE), `POST /api/agents/:id/run` (SSE), `GET /api/runs/:id/events` (SSE), `POST /api/runs/:id/stop`, `GET /api/runs`, `GET /api/runs/:id`, `POST /api/director` (SSE), `GET /api/models`, `GET /api/limits`, `GET /api/search`, `GET /api/status`; канал машин по ключу `X-Office-Key`: `POST /api/ingest/agents`, `POST /api/ingest/runs`, `GET /api/ingest/pending`, `POST /api/ingest/pending/:id`. `GET /robots.txt` закрывает путь. Подробно — `API.md`, раздел «Пиксельный офис».
+- **Таблицы:** своя база `data/pixel-office.db` (SQLite, как вся платформа — CD-2; ТЗ говорило о PostgreSQL, отклонение см. ADR): `pixel_office_agents` (реестр из снимков), `pixel_office_overrides` (этаж, заметки, назначение, мозги, скрытие, отложенная запись модели), `pixel_office_runs` (журнал; уникальный `external_id` от повторов хука), `pixel_office_model_changes`, `pixel_office_floors`, `pixel_office_meta`. Служебная сессия учёта «Офис» в основной `sessions` (`status='service'`), расход — в `usage_events`, хозяин — владелец платформы.
+- **Маршруты:** при заданном `OFFICE_ACCESS_KEY` всё API, кроме канала машин, требует заголовок `X-Office-Access` (точка подключения авторизации из раздела 10 ТЗ; по умолчанию пусто — вход не нужен по решению владельца). `GET <OFFICE_PATH>` — страница; `GET …/api/floors`, `/api/agents/:id`, `PATCH /api/agents/:id`, `DELETE /api/agents/:id`, `POST /api/agents/:id/restore`, `POST /api/agents/:id/write-model`, `POST /api/agents/:id/ask` (SSE), `POST /api/agents/:id/run` (SSE), `GET /api/runs/:id/events` (SSE), `POST /api/runs/:id/stop`, `GET /api/runs`, `GET /api/runs/:id`, `POST /api/director` (SSE), `GET /api/models`, `GET /api/limits`, `GET /api/search`, `GET /api/status`; канал машин по ключу `X-Office-Key`: `POST /api/ingest/agents`, `POST /api/ingest/runs`, `GET /api/ingest/pending`, `POST /api/ingest/pending/:id`. `GET /robots.txt` закрывает путь. Подробно — `API.md`, раздел «Офис».
 - **Совместимость:** всё новое; существующие маршруты и таблицы не менялись. В `services/claude/adapter.js` добавлен необязательный `onText` у `plainCall` (дельты текста) — старые вызовы без него работают как прежде. В `providers.js` и `pricing.js` добавлены модели Claude 5.5 и Fable 5.1 по справочнику claude.com (08.10.2026).
 - **ADR:** `docs/adr/0002-pixel-office-agent-sdk-and-own-db.md` — зависимость `@anthropic-ai/claude-agent-sdk`, отдельная база SQLite вместо схемы PostgreSQL, канал машин по ключу.
 

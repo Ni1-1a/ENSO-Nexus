@@ -1,5 +1,5 @@
 {
-  "$comment": "Проверочные задачи промтов пиксельного офиса (AG-5, CH-20). Структуру и логику проверяет tests/pixel-office.test.js всегда; живой прогон на модели — при OFFICE_EVAL_LIVE=1 (нужна настроенная нейросеть). Реестр для задач — агенты из tests/pixel-office.test.js (alpha: DWG и площади; beta: отчёты) и агенты платформы.",
+  "$comment": "Проверочные задачи промтов офиса (AG-5, CH-20). Структуру и логику проверяет tests/pixel-office.test.js всегда; живой прогон на модели — при OFFICE_EVAL_LIVE=1 (нужна настроенная нейросеть). Реестр для задач — агенты из tests/pixel-office.test.js (alpha: DWG и площади; beta: отчёты) и агенты платформы.",
   "director": [
     { "id": "d1", "question": "Кто может разобрать чертёж DWG участка и посчитать площадь?", "expectAgents": ["alpha"], "expectNeedNew": false },
     { "id": "d2", "question": "Кто напишет отчёт по итогам проверки?", "expectAgents": ["beta"], "expectNeedNew": false },
