@@ -242,6 +242,17 @@ const config = {
   kimiApiKey: process.env.KIMI_API_KEY || '',
   kimiModel: process.env.KIMI_MODEL || 'kimi-k2.6',
   kimiBaseUrl: process.env.KIMI_BASE_URL || 'https://api.moonshot.ai/v1',
+  /*
+   * Claude по подписке владельца — ТЕСТОВЫЙ маршрут (13.10.2026). Шлюз мака
+   * (~/enso/mac/claude-sub.js) отвечает через Claude Code из подписки, без
+   * API-ключа. Провайдер `claude-sub` доступен ТОЛЬКО записи с `owner: true`
+   * в users.json (ai/cloud-access.js): подписку нельзя раздавать другим.
+   * Пустой адрес или ключ — провайдера нет в списке ни у кого.
+   */
+  claudeSubBaseUrl: (process.env.CLAUDE_SUB_BASE_URL || '').replace(/\/+$/, ''),
+  claudeSubApiKey: process.env.CLAUDE_SUB_API_KEY || '',
+  claudeSubModel: process.env.CLAUDE_SUB_MODEL || 'claude-sonnet-5-5',
+  claudeSubMaxTokens: Math.min(int('CLAUDE_SUB_MAX_TOKENS', 32000), 32000),
   // Окно моделей Moonshot — 262144 токена, отдельного потолка на ответ у API нет
   // (проверено запросом 2026-08-08: max_tokens=262144 принимается). kimi-k3 —
   // рассуждающая модель: размышления расходуют этот же лимит, поэтому урезать его

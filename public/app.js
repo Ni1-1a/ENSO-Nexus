@@ -1459,7 +1459,7 @@ async function skipCurrentQuestion() {
 
 /* ---------------- бейдж действующей нейросети ---------------- */
 // короткие имена для бейджа и карточки прогресса (единый принцип: имя продукта)
-const PROVIDER_LABELS = { claude: 'Claude', chatgpt: 'ChatGPT', kimi: 'Kimi', gemini: 'Gemini', gigachat: 'GigaChat', yandexgpt: 'YandexGPT', lmstudio: 'LM Studio', ollama: 'Ollama', demo: 'Демо-режим' };
+const PROVIDER_LABELS = { claude: 'Claude', 'claude-sub': 'Claude (подписка)', chatgpt: 'ChatGPT', kimi: 'Kimi', gemini: 'Gemini', gigachat: 'GigaChat', yandexgpt: 'YandexGPT', lmstudio: 'LM Studio', ollama: 'Ollama', demo: 'Демо-режим' };
 const CLOUD_PROVIDERS = ['claude', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt'];
 
 function updateAiBadge() {
@@ -1469,7 +1469,7 @@ function updateAiBadge() {
     text = ai.provider === 'demo' ? 'ДЕМО-РЕЖИМ'
       : `${PROVIDER_LABELS[ai.provider] || ai.provider}: ${ai.model || '…'}`;
     mode = ai.provider === 'demo' ? 'mock'
-      : CLOUD_PROVIDERS.includes(ai.provider) ? 'live' : 'local';
+      : (CLOUD_PROVIDERS.includes(ai.provider) || ai.provider === 'claude-sub') ? 'live' : 'local';
   } else if (state.health) {
     const h = state.health;
     text = h.aiMode === 'live' ? `AI: ${h.model}`
@@ -1619,6 +1619,8 @@ function chatHint(v) {
 /** Первый уровень выбора: провайдеры в порядке отображения. */
 const PROVIDER_MENU = [
   { id: 'claude', label: 'Claude (Anthropic)' },
+  // приходит в /health только владельцу (owner: true) — остальным пункта нет
+  { id: 'claude-sub', label: 'Claude по подписке (тест владельца)' },
   { id: 'chatgpt', label: 'ChatGPT (OpenAI)' },
   { id: 'kimi', label: 'Kimi (Moonshot AI)' },
   // порядок совпадает с server/services/providers.js: список моделей, доступность
@@ -1637,6 +1639,7 @@ function providerInfo(id) {
 function modelOptionLabel(p, m) {
   const info = (p.modelsInfo || []).find((x) => x.id === m);
   if (info && info.price) return `${m} · $${info.price.input}/$${info.price.output} за 1М`;
+  if (info && info.subscription) return `${m} · по подписке`;
   // облачная модель без тарифа в справочнике — говорим честно
   if (CLOUD_PROVIDERS.includes(p.id)) return `${m} · тариф неизвестен`;
   return m;
@@ -1772,6 +1775,12 @@ function updateModelNoteBase() {
     note.hidden = false;
     note.textContent = `Тариф: $${price.input} за 1 млн входных · $${price.output} за 1 млн выходных токенов. ` +
       'Запросы платные (по API-ключу); стоимость сессии видна в карточке «Статус».';
+    return;
+  }
+  if (provider === 'claude-sub') {
+    note.hidden = false;
+    note.textContent = 'Тестовый маршрут: Claude Code на маке владельца, из его подписки — без оплаты за токены, ' +
+      'но с лимитами подписки и медленнее API. Виден только владельцу платформы.';
     return;
   }
   if (CLOUD_PROVIDERS.includes(provider) && model) {

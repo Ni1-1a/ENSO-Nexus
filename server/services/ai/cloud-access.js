@@ -31,11 +31,11 @@ const config = require('../../config');
 const { db } = require('../../db');
 
 /** Провайдеры, которые обращаются к чужому сервису по нашему ключу. */
-const CLOUD_PROVIDERS = new Set(['claude', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt']);
+const CLOUD_PROVIDERS = new Set(['claude', 'claude-sub', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt']);
 
 /** Человеческие имена провайдеров для текста отказа. */
 const PROVIDER_LABELS = {
-  claude: 'Claude', chatgpt: 'ChatGPT', kimi: 'Kimi', gemini: 'Gemini',
+  claude: 'Claude', 'claude-sub': 'Claude по подписке', chatgpt: 'ChatGPT', kimi: 'Kimi', gemini: 'Gemini',
   gigachat: 'GigaChat', yandexgpt: 'YandexGPT',
 };
 
@@ -57,7 +57,19 @@ function isCloud(providerId) {
  * отметку cloudAi у людей. Claude, ChatGPT и Gemini — только по отметке
  * человека (или владельцу), что бы ни стояло в списке.
  */
-const OWNER_ONLY = new Set(['claude', 'chatgpt', 'gemini']);
+const OWNER_ONLY = new Set(['claude', 'claude-sub', 'chatgpt', 'gemini']);
+
+/**
+ * Подписка владельца (тестовый маршрут 13.10.2026) — строже всех: только
+ * запись с `owner: true`. Отметка cloudAi, CLOUD_AI_OPEN и список «открыто
+ * всем» её НЕ открывают: подписка личная, раздавать её другим людям условия
+ * Anthropic не разрешают — для них есть API-ключ.
+ */
+const SUBSCRIPTION_ONLY = new Set(['claude-sub']);
+
+function isSubscription(providerId) {
+  return SUBSCRIPTION_ONLY.has(String(providerId || '').toLowerCase());
+}
 
 function openToEveryone(providerId) {
   const id = String(providerId || '').toLowerCase();
@@ -86,6 +98,8 @@ function normHost(host) {
  */
 function hostAllowed(host, providerId = '') {
   if (!config.cloudAiHosts.size) return true;
+  // подписка на Claude живёт там же, где Claude
+  if (isSubscription(providerId)) providerId = 'claude';
   if (providerId && config.cloudAiHostsProviders.size
     && !config.cloudAiHostsProviders.has(String(providerId).toLowerCase())) {
     return true;
@@ -152,6 +166,7 @@ function ownerOf(sessionId) {
  * @param {string} [providerId] — если провайдер открыт всем, отметка не нужна
  */
 function userAllowed(user, providerId) {
+  if (isSubscription(providerId)) return !!(user && user.approved && user.owner === true);
   if (config.cloudAiOpen) return true;
   if (providerId && openToEveryone(providerId)) return !!(user && user.approved);
   // владелец платформы отметки не ждёт: ключи его
@@ -167,7 +182,7 @@ function userAllowed(user, providerId) {
  * возвращает прежнее поведение целиком.
  */
 function allowedForSession(sessionId, providerId) {
-  if (config.cloudAiOpen) return true;
+  if (config.cloudAiOpen && !isSubscription(providerId)) return true;
   /*
    * Имя платформы решает раньше человека: на закрытом адресе привязанного
    * провайдера нет ни у кого, включая владельца. Проект, который ещё ни разу
@@ -197,7 +212,7 @@ function safetyIdentifier(sessionId) {
 }
 
 module.exports = {
-  CLOUD_PROVIDERS, OWNER_ONLY, DENY_MESSAGE, PROVIDER_LABELS,
+  CLOUD_PROVIDERS, OWNER_ONLY, SUBSCRIPTION_ONLY, isSubscription, DENY_MESSAGE, PROVIDER_LABELS,
   isCloud, openToEveryone, openProviders, denyMessage, userAllowed, allowedForSession, safetyIdentifier, ownerOf,
   normHost, hostAllowed, hostOf, hostDenyMessage,
 };

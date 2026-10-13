@@ -23,6 +23,9 @@ const OPENAI_MODELS = [
 ];
 
 /** Актуальные модели Kimi / Moonshot AI (сводки 2026-08) — запасной список без ключа. */
+/** Модели Claude по подписке: что отдаёт Claude Code владельца (шлюз мака, claude-sub.js). */
+const CLAUDE_SUB_MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1', 'claude-haiku-5-5'];
+
 const KIMI_MODELS = ['kimi-k3', 'kimi-k2.7-code', 'kimi-k2.6', 'kimi-k2.5', 'kimi-latest'];
 
 /**
@@ -231,6 +234,16 @@ async function listProviders() {
       note: config.anthropicApiKey ? '' : 'нужен ANTHROPIC_API_KEY на сервере',
     },
     {
+      id: 'claude-sub', label: 'Claude по подписке (тест владельца)',
+      available: !!(config.claudeSubBaseUrl && config.claudeSubApiKey),
+      models: withDefaultFirst(CLAUDE_SUB_MODELS, config.claudeSubModel),
+      modelsInfo: withDefaultFirst(CLAUDE_SUB_MODELS, config.claudeSubModel)
+        .map((id) => ({ id, about: registry.describe('claude', id), subscription: true })),
+      note: (config.claudeSubBaseUrl && config.claudeSubApiKey)
+        ? 'из подписки владельца, без оплаты за токены; только владельцу'
+        : 'нужны CLAUDE_SUB_BASE_URL и CLAUDE_SUB_API_KEY на сервере',
+    },
+    {
       id: 'chatgpt', label: 'ChatGPT (OpenAI)',
       available: !!config.openaiApiKey,
       models: withDefaultFirst(openaiModels, config.openaiModel),
@@ -331,6 +344,8 @@ async function listProvidersFor(user, host = '') {
      * по-прежнему называет адрес (см. validateChoice и adapter).
      */
     .filter((p) => !cloudAccess.isCloud(p.id) || cloudAccess.hostAllowed(host, p.id))
+    // подписку владельца остальные не видят вовсе — даже серой строкой
+    .filter((p) => !cloudAccess.isSubscription(p.id) || cloudAccess.userAllowed(user, p.id))
     .map((p) => {
       // адрес локального сервера — только вошедшим: /health открыт и анониму.
       // При выключенном входе (REQUIRE_LOGIN=0) прятать не от кого — там открыто всё.

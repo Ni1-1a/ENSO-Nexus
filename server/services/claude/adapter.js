@@ -44,7 +44,7 @@ function networkReason(err) {
 /** Провайдеры, которые крутятся на машине владельца, а не в облаке. */
 const LOCAL_PROVIDERS = new Set(['lmstudio', 'ollama', 'openai-compat']);
 /** Маршруты, которые адаптер умеет исполнять. Всё остальное — явная ошибка, а не подмена. */
-const ROUTABLE_PROVIDERS = new Set(['claude', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt', 'lmstudio', 'ollama', 'openai-compat', 'demo']);
+const ROUTABLE_PROVIDERS = new Set(['claude', 'claude-sub', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt', 'lmstudio', 'ollama', 'openai-compat', 'demo']);
 
 /** Человеческое имя провайдера для сообщений (берётся из реестра, а не зашито). */
 function providerLabel(providerId) {
@@ -67,6 +67,7 @@ function maxTokensEnv(providerId) {
   if (providerId === 'claude') return 'ANTHROPIC_MAX_TOKENS';
   if (providerId === 'chatgpt') return 'OPENAI_MAX_TOKENS';
   if (providerId === 'kimi') return 'KIMI_MAX_TOKENS';
+  if (providerId === 'claude-sub') return 'CLAUDE_SUB_MAX_TOKENS';
   if (providerId === 'gemini') return 'GEMINI_MAX_TOKENS';
   if (providerId === 'gigachat') return 'GIGACHAT_MAX_TOKENS';
   if (providerId === 'yandexgpt') return 'YANDEX_MAX_TOKENS';
@@ -236,6 +237,7 @@ function resolveModel(route) {
   if (route.provider === 'claude') return route.model || config.anthropicModel;
   if (route.provider === 'chatgpt') return route.model || config.openaiModel;
   if (route.provider === 'kimi') return route.model || config.kimiModel;
+  if (route.provider === 'claude-sub') return route.model || config.claudeSubModel;
   if (route.provider === 'gemini') return route.model || config.geminiModel || 'gemini';
   if (route.provider === 'gigachat') return route.model || config.gigachatModel;
   if (route.provider === 'yandexgpt') return route.model || config.yandexModel;
@@ -422,6 +424,10 @@ async function callModel({ system, messages, sessionId, route, signal }) {
   if (route.provider === 'chatgpt') {
     if (!config.openaiApiKey) throw new AiUnavailableError('ChatGPT не настроен: нужен OPENAI_API_KEY на сервере.');
     return callOpenAiCompat({ system, messages, sessionId, baseUrl: config.openaiBaseUrl, apiKey: config.openaiApiKey, model: route.model || config.openaiModel, provider: 'chatgpt', signal });
+  }
+  if (route.provider === 'claude-sub') {
+    if (!config.claudeSubBaseUrl || !config.claudeSubApiKey) throw new AiUnavailableError('Claude по подписке не настроен: нужны CLAUDE_SUB_BASE_URL и CLAUDE_SUB_API_KEY на сервере.');
+    return callOpenAiCompat({ system, messages, sessionId, baseUrl: config.claudeSubBaseUrl, apiKey: config.claudeSubApiKey, model: route.model || config.claudeSubModel, provider: 'claude-sub', signal });
   }
   if (route.provider === 'kimi') {
     if (!config.kimiApiKey) throw new AiUnavailableError('Kimi не настроен: нужен KIMI_API_KEY на сервере.');
@@ -1640,6 +1646,10 @@ async function structuredCall({ system, messages, sessionId, route, signal, sche
     if (!config.openaiApiKey) throw new AiUnavailableError('ChatGPT не настроен: нужен OPENAI_API_KEY на сервере.');
     return callOpenAiCompat({ ...opts, baseUrl: config.openaiBaseUrl, apiKey: config.openaiApiKey, model: route.model || config.openaiModel, provider: 'chatgpt' });
   }
+  if (route.provider === 'claude-sub') {
+    if (!config.claudeSubBaseUrl || !config.claudeSubApiKey) throw new AiUnavailableError('Claude по подписке не настроен: нужны CLAUDE_SUB_BASE_URL и CLAUDE_SUB_API_KEY на сервере.');
+    return callOpenAiCompat({ ...opts, baseUrl: config.claudeSubBaseUrl, apiKey: config.claudeSubApiKey, model: route.model || config.claudeSubModel, provider: 'claude-sub' });
+  }
   if (route.provider === 'kimi') {
     if (!config.kimiApiKey) throw new AiUnavailableError('Kimi не настроен: нужен KIMI_API_KEY на сервере.');
     return callOpenAiCompat({ ...opts, baseUrl: config.kimiBaseUrl, apiKey: config.kimiApiKey, model: route.model || config.kimiModel, provider: 'kimi' });
@@ -1703,6 +1713,10 @@ async function plainCall({ system, messages, sessionId, route, signal, maxTokens
   if (route.provider === 'chatgpt') {
     if (!config.openaiApiKey) throw new AiUnavailableError('ChatGPT не настроен: нужен OPENAI_API_KEY на сервере.');
     return callOpenAiCompat({ ...opts, baseUrl: config.openaiBaseUrl, apiKey: config.openaiApiKey, model: route.model || config.openaiModel, provider: 'chatgpt' });
+  }
+  if (route.provider === 'claude-sub') {
+    if (!config.claudeSubBaseUrl || !config.claudeSubApiKey) throw new AiUnavailableError('Claude по подписке не настроен: нужны CLAUDE_SUB_BASE_URL и CLAUDE_SUB_API_KEY на сервере.');
+    return callOpenAiCompat({ ...opts, baseUrl: config.claudeSubBaseUrl, apiKey: config.claudeSubApiKey, model: route.model || config.claudeSubModel, provider: 'claude-sub' });
   }
   if (route.provider === 'kimi') {
     if (!config.kimiApiKey) throw new AiUnavailableError('Kimi не настроен: нужен KIMI_API_KEY на сервере.');

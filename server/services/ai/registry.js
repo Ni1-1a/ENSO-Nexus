@@ -40,6 +40,18 @@ const PROVIDERS = {
     maxOutputTokens: () => config.anthropicMaxTokens,
     defaultModel: () => config.anthropicModel,
   },
+  // Тестовый маршрут владельца: Claude Code из подписки через шлюз мака.
+  // PDF не читает (шлюз передаёт только текст и картинки) — текст извлекает платформа.
+  'claude-sub': {
+    id: 'claude-sub',
+    label: 'Claude по подписке (тест владельца)',
+    kind: 'openai-compat',
+    cloud: true,
+    keyEnv: 'CLAUDE_SUB_API_KEY',
+    caps: caps({ vision: true, streaming: true, structuredOutput: true }),
+    maxOutputTokens: () => config.claudeSubMaxTokens,
+    defaultModel: () => config.claudeSubModel,
+  },
   chatgpt: {
     id: 'chatgpt',
     label: 'ChatGPT (OpenAI)',
