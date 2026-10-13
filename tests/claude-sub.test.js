@@ -159,6 +159,7 @@ test('в списке моделей подписку видит только в
   assert.ok(!anonList.some((p) => p.id === 'claude-sub'), 'анониму не виден вовсе');
   const v = await providers.validateChoice('claude-sub', 'claude-sonnet-5-5', other, 'enso-nexus.com');
   assert.strictEqual(v.ok, false, 'чужой выбор подписки отклоняется');
+  assert.match(v.error, /только владельцу/, 'причина — человек, а не адрес');
 });
 
 test('подписка не попадает в счётчик расходов: за токены не платим', () => {

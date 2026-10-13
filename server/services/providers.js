@@ -373,6 +373,11 @@ async function validateChoice(providerId, model, user = null, host = '') {
     // причина отказа адрес, а не опечатка в идентификаторе: «неизвестный
     // провайдер» про сохранённый в проекте Claude читался бы как поломка.
     const существует = (await listProviders()).some((x) => x.id === providerId);
+    // подписка спрятана от не-владельца из-за человека, а не из-за адреса
+    if (существует && cloudAccess.isSubscription(providerId) && cloudAccess.hostAllowed(host, providerId)
+      && !cloudAccess.userAllowed(user, providerId)) {
+      return { ok: false, error: cloudAccess.denyMessage(providerId) };
+    }
     return { ok: false, error: существует ? cloudAccess.hostDenyMessage() : 'Неизвестный провайдер' };
   }
   if (!p.available) return { ok: false, error: `«${p.label}» недоступен: ${p.note}` };
