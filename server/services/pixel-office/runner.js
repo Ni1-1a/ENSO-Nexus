@@ -69,7 +69,9 @@ function availability(agent) {
  * агента не попадают. В режиме `cli` ключей Anthropic тоже нет — агент входит
  * своим входом Claude Code.
  */
-const ENV_KEEP = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'TMP', 'TEMP', 'TERM', 'NODE_ENV', 'NODE_OPTIONS', 'NODE_EXTRA_CA_CERTS', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'CLAUDE_CONFIG_DIR']);
+const ENV_KEEP = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'TMP', 'TEMP', 'TERM', 'NODE_ENV', 'NODE_OPTIONS', 'NODE_EXTRA_CA_CERTS', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'CLAUDE_CONFIG_DIR',
+  // Windows: системные переменные без секретов (имена путей и оболочки)
+  'Path', 'USERPROFILE', 'USERNAME', 'SystemRoot', 'ComSpec', 'PATHEXT', 'APPDATA', 'LOCALAPPDATA']);
 const ENV_ANTHROPIC = new Set(['ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN']);
 function runnerEnv(runId) {
   const env = {};
@@ -77,6 +79,8 @@ function runnerEnv(runId) {
     if (ENV_KEEP.has(key) || key.startsWith('CLAUDE_CODE_')) env[key] = value;
     else if (config.officeRunnerAuth !== 'cli' && ENV_ANTHROPIC.has(key)) env[key] = value;
   }
+  if (!env.HOME && env.USERPROFILE) env.HOME = env.USERPROFILE; // Windows: домашняя папка — USERPROFILE
+  if (!env.PATH && env.Path) env.PATH = env.Path;
   env.ENSO_OFFICE_RUN_ID = runId;
   return env;
 }
@@ -117,7 +121,8 @@ function denyTool(reason) {
  */
 function toolVeto(toolName, toolInput, { repoRoot = '' } = {}) {
   const input = toolInput && typeof toolInput === 'object' ? toolInput : {};
-  const paths = [...PATH_KEYS, 'pattern', 'glob', 'url'].map((k) => input[k]).filter((v) => typeof v === 'string');
+  // Пути приводятся к прямым косым чертам: SECRET_PATH рассчитан на их, а на Windows path.join даёт обратные.
+  const paths = [...PATH_KEYS, 'pattern', 'glob', 'url'].map((k) => input[k]).filter((v) => typeof v === 'string').map((p) => p.replace(/\\/g, '/'));
   if (paths.some((p) => SECRET_PATH.test(p))) return 'Секреты и базы платформы закрыты для запуска из офиса.';
   if (toolName === 'Bash' && typeof input.command === 'string' && SECRET_COMMAND.test(input.command)) return 'Команда касается секретов, публикации, удаления или передачи данных наружу — для запуска из офиса запрещена.';
   if (config.officeRunPermissions === 'read') {
