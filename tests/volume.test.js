@@ -8,7 +8,6 @@
  */
 const os = require('os');
 const path = require('path');
-const fs = require('fs');
 const http = require('http');
 process.env.DATA_DIR = path.join(os.tmpdir(), `pilot1-volume-${process.pid}`);
 process.env.USERS_FILE = path.join(os.tmpdir(), `pilot1-volume-users-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
@@ -21,6 +20,7 @@ process.env.ADVERSARY_REVIEW = '0';
 process.env.CLOUD_AI_OPEN = '1';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const S = require('../server/services/volume/spec');
 const { writeDxf } = require('../server/services/dxf');
@@ -250,7 +250,7 @@ after(async () => {
   try { await require('../server/services/volume').idle(); } catch { /* нет сборок */ }
   server.close(); fakeSrv.close();
   try { await require('../server/services/render').close(); } catch { /* браузер не запускался */ }
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
 });
 
 const api = async (p, opts = {}) => {

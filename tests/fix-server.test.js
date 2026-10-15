@@ -22,6 +22,7 @@ process.env.RATE_LIMIT_AUTH = '1000';
 process.env.ACAD_ENABLED = '0';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 /* ---------------- поддельная модель ---------------- */
@@ -129,7 +130,7 @@ after(async () => {
   server.close();
   modelSrv.close();
   try { await require('../server/services/render').close(); } catch { /* браузер не поднимался */ }
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 

@@ -1,6 +1,7 @@
 'use strict';
 process.env.DATA_DIR = require('path').join(require('os').tmpdir(), `pilot1-unit-${process.pid}`);
 const { test } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 const { sanitizeFilename, checkMagic, validateUpload } = require('../server/services/validation');
@@ -102,7 +103,7 @@ test('kb: loadSourceChunks reads чанки.jsonl and falls back to пункты
   assert.strictEqual(chunks.length, 2, 'short clause is filtered out');
   assert.ok(chunks.some((c) => c.doc === 'СП 42.13330' && c.clause === '5.3'));
   assert.ok(chunks.some((c) => c.doc === 'ГОСТ 21.508-2020' && c.clause === '4.1'));
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 test('kb: cosine and keyword scoring behave sanely', () => {
@@ -606,7 +607,7 @@ test('план: несколько чертежей сессии сливают�
     .run(sid, 'tok', 'active', now(), now());
   t.after(() => {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sid);
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmTemp(dir);
   });
 
   const write = (name, layers) => {

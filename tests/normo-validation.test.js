@@ -21,6 +21,7 @@ process.env.NORMO_LLM = '0';
 process.env.ZIP_ENTRY_MB = '1';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { Client } = require('pg');
 const AdmZip = require('adm-zip');
@@ -57,8 +58,8 @@ before(async () => {
 after(async () => {
   if (server) server.close();
   try { await require('../server/services/normo/db').close(); } catch { /* не поднялась */ }
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
-  fs.rmSync(process.env.NORMO_DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
+  rmTemp(process.env.NORMO_DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 

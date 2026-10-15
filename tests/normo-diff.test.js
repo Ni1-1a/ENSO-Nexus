@@ -5,7 +5,6 @@
  * (127.0.0.1:5433) недоступен — интеграционные тесты пропускаются с причиной. */
 const os = require('os');
 const path = require('path');
-const fs = require('fs');
 // env — ДО require сервера/конфига (config.js читает process.env при загрузке)
 process.env.DATA_DIR = path.join(os.tmpdir(), `pilot1-normo-diff-${process.pid}`);
 process.env.NORMO_DATA_DIR = path.join(os.tmpdir(), `pilot1-normo-diff-files-${process.pid}`);
@@ -14,6 +13,7 @@ process.env.NORMO_DATABASE_URL = process.env.NORMO_DIFF_TEST_DATABASE_URL
 process.env.ANTHROPIC_API_KEY = '';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { Client } = require('pg');
 
@@ -107,8 +107,8 @@ before(async () => {
 
 after(async () => {
   try { await db.close(); } catch { /* не поднялась */ }
-  fs.rmSync(process.env.NORMO_DATA_DIR, { recursive: true, force: true });
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.NORMO_DATA_DIR);
+  rmTemp(process.env.DATA_DIR);
 });
 
 const POYASN = 'Раздел ПД 3 АР пояснение.txt';

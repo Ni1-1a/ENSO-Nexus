@@ -27,6 +27,7 @@ process.env.KB_VERIFIED_DIR = path.join(KB_TMP, 'verified');
 process.env.NORMO_DATABASE_URL = 'postgresql://127.0.0.1:1/none';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 const ntdAsk = require('../server/services/ntd-ask');
@@ -66,8 +67,8 @@ before(async () => {
 after(() => {
   ntdAsk._setCallFn(null);
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
-  fs.rmSync(KB_TMP, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
+  rmTemp(KB_TMP);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 

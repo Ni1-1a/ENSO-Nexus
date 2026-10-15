@@ -39,6 +39,7 @@ if (process.env.OFFICE_EVAL_LIVE !== '1') {
 }
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 /* ---------- репозиторий с агентами для сканера ---------- */
@@ -94,7 +95,7 @@ after(() => {
   office.chat._setCallFns({});
   office.shutdown();
   server.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  rmTemp(tmp);
 });
 
 const api = async (p, opts = {}) => {

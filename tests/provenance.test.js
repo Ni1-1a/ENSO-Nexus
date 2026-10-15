@@ -8,7 +8,6 @@
  */
 const os = require('os');
 const path = require('path');
-const fs = require('fs');
 process.env.DATA_DIR = path.join(os.tmpdir(), `pilot1-prov-${process.pid}`);
 process.env.ANTHROPIC_API_KEY = '';
 process.env.USERS_FILE = path.join(os.tmpdir(), `pilot1-prov-users-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
@@ -17,6 +16,7 @@ process.env.RATE_LIMIT_EXPENSIVE = '1000';
 process.env.CLOUD_AI_OPEN = '1';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 const core = require('../public/provenance-core.js');
@@ -231,7 +231,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
 });
 
 const api = async (p, opts = {}) => {

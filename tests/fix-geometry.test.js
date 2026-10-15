@@ -10,6 +10,7 @@
  */
 process.env.DATA_DIR = require('path').join(require('os').tmpdir(), `pilot1-fixgeo-${process.pid}`);
 const { test } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const fs = require('fs');
 
@@ -280,7 +281,7 @@ test('план: сессия из двух несовместимых черте
     .run(sid, `tok-${sid}`, 'active', now(), now());
   t.after(() => {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sid);
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmTemp(dir);
   });
 
   const write = (name, layers) => {
@@ -307,7 +308,7 @@ test('план: кэш прежнего разбора не отдаётся к�
     .run(sid, `tok-${sid}`, 'active', now(), now());
   t.after(() => {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sid);
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmTemp(dir);
   });
 
   const p = pathMod.join(dir, 'у.dxf');
@@ -823,7 +824,7 @@ test('правки объектов видит ВЕСЬ расчёт, а не т
   const raw = await planSvc.ensurePlan(SID, { raw: true });
   assert.strictEqual(raw.site.parcel.properties.areaM2, 72, 'raw обязан отдавать догадку разбора');
 
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 test('правки объектов: контур с несомкнутыми на 5 см концами становится полигоном с площадью', () => {
@@ -1646,7 +1647,7 @@ test('зоны: решение о сносе пересчитывает пятн
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sid);
     db.prepare('DELETE FROM plan_zones WHERE session_id = ?').run(sid);
     db.prepare('DELETE FROM plan_object_edits WHERE session_id = ?').run(sid);
-    fs.rmSync(dir, { recursive: true, force: true });
+    rmTemp(dir);
   });
 
   const p = pathMod.join(dir, 'площадка.dxf');

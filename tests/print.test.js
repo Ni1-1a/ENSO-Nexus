@@ -17,6 +17,7 @@ process.env.RATE_LIMIT_EXPENSIVE = '1000';
 process.env.PRINT_CHUNK_BYTES = '1000';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 const formats = require('../server/services/print/formats');
@@ -34,7 +35,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 
@@ -201,7 +202,7 @@ test('pdfinfo: страницы с боксами и /Rotate читаются, �
   assert.strictEqual(Math.round(info.pages[2].boxes.cropbox[2] - info.pages[2].boxes.cropbox[0]), Math.round(pt(210)));
   fs.writeFileSync(path.join(dir, 'bad.pdf'), '%PDF-1.4 мусор');
   await assert.rejects(poppler.inspect(path.join(dir, 'bad.pdf')), /повреждён|не PDF/);
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 /* ================= REST: кусками до пакетов ================= */
@@ -276,7 +277,7 @@ test('qpdf: пакет пишется во временный файл в раз
   // сбой qpdf — временного файла тоже не остаётся
   await assert.rejects(poppler.assemble([{ file: path.join(dir, 'нет.pdf'), pages: [1] }], path.join(dir, 'pkg', 'x.pdf')));
   assert.strictEqual(fs.readdirSync(scratch).filter((n) => n.startsWith('enso-print-')).length, before);
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 test('qpdf: список страниц сворачивается в диапазоны', () => {

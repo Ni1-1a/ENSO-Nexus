@@ -19,6 +19,7 @@ process.env.RATE_LIMIT_EXPENSIVE = '1000';
 process.env.NORMO_LLM = '0'; // тестам живая модель не нужна: детерминированный слой
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { Client } = require('pg');
 
@@ -55,8 +56,8 @@ before(async () => {
 after(async () => {
   if (server) server.close();
   try { await require('../server/services/normo/db').close(); } catch { /* не поднялась */ }
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
-  fs.rmSync(process.env.NORMO_DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
+  rmTemp(process.env.NORMO_DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 

@@ -22,6 +22,7 @@ fs.mkdirSync(KB_TMP, { recursive: true });
 process.env.KB_DIR = KB_TMP;
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 const fragmentChat = require('../server/services/fragment-chat');
@@ -37,9 +38,9 @@ before(async () => {
 after(() => {
   fragmentChat._setCallFn(null);
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
-  fs.rmSync(KB_TMP, { recursive: true, force: true });
+  rmTemp(KB_TMP);
 });
 
 const api = async (p, opts = {}) => {

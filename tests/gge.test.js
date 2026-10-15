@@ -11,6 +11,7 @@ process.env.RATE_LIMIT_GENERAL = '1000';
 process.env.RATE_LIMIT_EXPENSIVE = '1000';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 const check = require('../server/services/gge/check');
@@ -24,7 +25,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 

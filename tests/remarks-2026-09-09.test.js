@@ -18,6 +18,7 @@ process.env.RATE_LIMIT_EXPENSIVE = '1000';
 process.env.CLOUD_AI_OPEN = '1';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 const G = require('../server/services/geometry/site-geometry');
@@ -181,7 +182,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
 });
 const api = async (p, opts = {}) => {
   const res = await fetch(base + p, opts);

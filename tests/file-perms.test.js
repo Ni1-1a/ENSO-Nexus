@@ -14,6 +14,7 @@ process.env.USERS_FILE = path.join(os.tmpdir(), `pilot1-perms-users-${process.pi
 process.env.RATE_LIMIT_GENERAL = '1000';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 
@@ -25,7 +26,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 const mode = (p) => fs.statSync(p).mode & 0o777;
@@ -43,6 +44,7 @@ test('папка данных 700, база и файл людей 600', async (
 });
 
 test('scripts/backup.sh собирает копию базы и файла людей (без Postgres)', () => {
+  if (process.platform === 'win32') return; // скрипт для bash на macOS/Linux
   const backupDir = path.join(os.tmpdir(), `pilot1-backups-${process.pid}`);
   const out = execFileSync('bash', [path.join(__dirname, '..', 'scripts', 'backup.sh')], {
     env: { ...process.env, BACKUP_DIR: backupDir, SKIP_PG: '1' }, encoding: 'utf8',
@@ -60,5 +62,5 @@ test('scripts/backup.sh собирает копию базы и файла лю�
   const copy = new DatabaseSync(path.join(dest, 'app.db'), { readOnly: true });
   assert.ok(copy.prepare("SELECT name FROM sqlite_master WHERE name = 'sessions'").get());
   copy.close();
-  fs.rmSync(backupDir, { recursive: true, force: true });
+  rmTemp(backupDir);
 });

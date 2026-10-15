@@ -20,6 +20,7 @@ process.env.RATE_LIMIT_EXPENSIVE = '1000';
 process.env.PRINT_CHUNK_BYTES = '4000';
 
 const { test, before, after } = require('node:test');
+const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const { createApp } = require('../server/app');
 const formats = require('../server/services/print/formats');
@@ -43,7 +44,7 @@ before(async () => {
 });
 after(() => {
   server.close();
-  fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+  rmTemp(process.env.DATA_DIR);
   fs.rmSync(process.env.USERS_FILE, { force: true });
 });
 
@@ -514,7 +515,7 @@ test('А5: ZIP без сжатия пишется потоком, читаетс
     if (!err) assert.match(String(stdout), /No errors detected/);
     res();
   }));
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 test('А5 (REST): «?dl=1» отдаёт вложение с кириллическим именем, отчёты и ZIP — по билету без входа', async (t) => {
@@ -601,7 +602,7 @@ test('Б3: текстовый слой — «Листов» под заголо�
   assert.deepStrictEqual(docs.map((d) => [d.firstPage, d.pages.length, d.claimed, d.gaps.length]), [[1, 4, 10, 0], [5, 1, 1, 0], [6, 2, null, 1]], 'добавленный лист 2.1 продолжает документ, скачок 1 → 3 — разрыв нумерации');
   assert.strictEqual(tomeCheck.normFormat('А4х3'), 'А4х3');
   assert.strictEqual(tomeCheck.normFormat('A4x3'), 'А4х3');
-  fs.rmSync(dir, { recursive: true, force: true });
+  rmTemp(dir);
 });
 
 test('Б3 (REST): Н1–Н5 на синтетике — объём, «Листов», «Формат», нестандарт, переплёт; скан — «не проверено»', async (t) => {
