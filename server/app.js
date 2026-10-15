@@ -28,6 +28,8 @@ function recoverInterruptedJobs() {
 function createApp() {
   require('./services/users').init();
   recoverInterruptedJobs();
+  // сборки объёма в Blender живут в процессе сервера: после перезапуска они прерваны
+  require('./services/volume').recoverInterrupted();
   // Вопрос, заданный перед падением процесса, остаётся в ленте без ответа —
   // очередь для того и выведена из ленты, чтобы пережить перезапуск. Разбор
   // откладываем на следующий тик: приложение должно сначала собраться.
@@ -85,6 +87,8 @@ function createApp() {
   app.use('/api/office', logErrorResponses, require('./routes/office').router);
   // обсуждение выделенного фрагмента — общее для всех модулей (замечание владельца 10.09.2026)
   app.use('/api/fragment-chat', logErrorResponses, require('./routes/fragment-chat').router);
+  // «Объём здания» — объёмная модель варианта посадки: подсказки модели, геометрия кодом, сборка в Blender (2026-10-07)
+  app.use('/api/sessions/:id/volume', logErrorResponses, require('./routes/volume').router);
   // модуль «Вопрос по нормам» — вопрос к базе знаний, ответ со ссылками, сверенными кодом (07.10.2026)
   app.use('/api/ntd', logErrorResponses, require('./routes/ntd').router);
   // происхождение и структурный журнал сессии посадки: граф связей, «откуда это», события со ссылками (07.10.2026)

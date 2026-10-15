@@ -61,70 +61,6 @@
   --glass-sat: 1.45;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --accent: #d0715a;
-    --accent-press: #db8069;
-    --accent-contrast: #26211b;
-    --progress-tail: #b05a44;
-    --data: #7fa0bf;
-    --green: #7fa97f;
-    --orange: #cc9a55;
-    --red: #cf7259;
-    --bg: #201c17;
-    --bg-gradient: radial-gradient(1100px 650px at 85% -10%, rgba(208, 113, 90, .07), transparent 60%),
-                   radial-gradient(850px 550px at -10% 110%, rgba(127, 160, 191, .06), transparent 55%);
-    --panel: rgba(41, 36, 30, .72);
-    --panel-solid: #292420;
-    --sidebar: rgba(32, 28, 23, .86);
-    --stroke: rgba(235, 220, 195, .15);
-    --stroke-soft: rgba(235, 220, 195, .08);
-    --text: #eee7db;
-    --text-2: #a89c8c;
-    --text-3: #9a8f80;
-    --fill: rgba(180, 160, 130, .13);
-    --fill-hover: rgba(180, 160, 130, .22);
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .35);
-    --shadow-pop: 0 4px 12px rgba(0, 0, 0, .5), 0 16px 40px rgba(0, 0, 0, .5);
-    --glass: rgba(41, 36, 30, .5);
-    --glass-strong: rgba(45, 40, 33, .68);
-    --glass-rim-hi: rgba(255, 244, 226, .32);
-    --glass-rim-lo: rgba(255, 244, 226, .06);
-    --glass-glow: inset 0 1px 0 rgba(255, 244, 226, .13), inset 0 -1px 0 rgba(0, 0, 0, .3);
-    --glass-shadow: 0 4px 14px rgba(0, 0, 0, .38), 0 18px 48px rgba(0, 0, 0, .45);
-  }
-}
-:root[data-theme="dark"] {
-  --accent: #d0715a;
-  --accent-press: #db8069;
-  --accent-contrast: #26211b;
-  --progress-tail: #b05a44;
-  --data: #7fa0bf;
-  --green: #7fa97f;
-  --orange: #cc9a55;
-  --red: #cf7259;
-  --bg: #201c17;
-  --bg-gradient: radial-gradient(1100px 650px at 85% -10%, rgba(208, 113, 90, .07), transparent 60%),
-                 radial-gradient(850px 550px at -10% 110%, rgba(127, 160, 191, .06), transparent 55%);
-  --panel: rgba(41, 36, 30, .72);
-  --panel-solid: #292420;
-  --sidebar: rgba(32, 28, 23, .86);
-  --stroke: rgba(235, 220, 195, .15);
-  --stroke-soft: rgba(235, 220, 195, .08);
-  --text: #eee7db;
-  --text-2: #a89c8c;
-  --text-3: #9a8f80;
-  --fill: rgba(180, 160, 130, .13);
-  --fill-hover: rgba(180, 160, 130, .22);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .35);
-  --shadow-pop: 0 4px 12px rgba(0, 0, 0, .5), 0 16px 40px rgba(0, 0, 0, .5);
-  --glass: rgba(41, 36, 30, .5);
-  --glass-strong: rgba(45, 40, 33, .68);
-  --glass-rim-hi: rgba(255, 244, 226, .32);
-  --glass-rim-lo: rgba(255, 244, 226, .06);
-  --glass-glow: inset 0 1px 0 rgba(255, 244, 226, .13), inset 0 -1px 0 rgba(0, 0, 0, .3);
-  --glass-shadow: 0 4px 14px rgba(0, 0, 0, .38), 0 18px 48px rgba(0, 0, 0, .45);
-}
 
 /* ---------- база ---------- */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1176,6 +1112,11 @@ body.drawer-open { overflow: hidden; }
 .vw-badge.ok { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
 .vw-badge.wait { background: color-mix(in srgb, var(--orange) 22%, transparent); color: var(--orange); }
 .vw-badge.bad { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+/* подъезд пожарной техники на карточке варианта: одна строка, цвет = вердикт */
+.pc-access { font-weight: 600; }
+.pc-access.ok { color: var(--green); }
+.pc-access.bad { color: var(--red); }
+.pc-access.unknown { color: var(--text-3); font-weight: 400; }
 
 /* --- полноэкранный вьювер --- */
 body.modal-open { overflow: hidden; }
@@ -2003,4 +1944,13 @@ html[data-boot="auth"] .shell { visibility: hidden; }
 @media (max-width: 800px) {
   .vw-graph-head { gap: 6px; padding: 8px 10px; }
   .vw-graph-card { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 45%; }
+}
+
+/* «Объём 3D» на карточке варианта (2026-10-07): ссылка на volume.html рядом с кнопками решений */
+.pc-volume { display: inline-block; margin-top: 6px; }
+
+/* ═══ Сенсорные экраны: цели нажатия не меньше 44 px (AX-2, CH-02; политика 1.1.1, аудит 07.10.2026) ═══ */
+@media (hover: none), (max-width: 800px) {
+  .btn, .icon-btn { min-height: 44px; }
+  textarea, select, input[type="text"], input[type="number"], input[type="date"], input[type="search"], input[type="email"] { min-height: 44px; }
 }

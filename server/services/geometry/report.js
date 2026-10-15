@@ -368,6 +368,13 @@ function variantSection({ svg, variant, index }) {
     ['Этажность', m.floors ? String(m.floors) : null],
     ['Общая площадь (пятно × этажность)', m.floors ? `${num(m.areaM2 * m.floors)} м²` : null],
     ['Затронуто существующих объектов', String(m.affectedCount || 0)],
+    // подъезд пожарной техники считается геометрией (geometry/access.js);
+    // у запусков до 07.10.2026 поля нет — строка не печатается
+    ['Подъезд пожарной техники', m.access && m.access.label
+      ? `${esc(m.access.label)}${m.access.ok === true && Number.isFinite(m.access.distanceM) ? ` (от въезда ${num(m.access.distanceM, 1)} м)` : ''}`
+        + `${m.access.ok === false && m.access.reason ? ` — ${esc(m.access.reason)}` : ''}`
+        + `<br><small>полоса ${num(m.access.widthM, 1)} м по ${esc(m.access.basis || '')}; ${esc(m.access.note || '')}</small>`
+      : null],
     ['Статус варианта', esc(statusLabel(variant))],
   ])}
   ${m.shapeNote ? note(m.shapeNote) : ''}
@@ -375,6 +382,43 @@ function variantSection({ svg, variant, index }) {
   ${table(['Показатель', 'Значение', 'Единица'],
     tep.map((t) => [esc(t.name), num(t.value), esc(t.unit)]), { className: 'wide' })}
   ${note('Объёмы посчитаны геометрически. Стоимость в комплект не входит: расценки платформа не выдумывает.')}` : ''}
+</section>`;
+}
+
+/**
+ * Раздел «Объёмная модель» — когда для выбранного варианта собран объём
+ * (services/volume). Рендер Blender, если он есть, иначе схема, нарисованная
+ * кодом; ТЭП объёма и сверка с предельной высотой — с основанием правила.
+ */
+function volumeSection({ volume, index }) {
+  if (!volume) return '';
+  const s = volume.spec || {};
+  const image = volume.isoPngBase64
+    ? `<img src="data:image/png;base64,${volume.isoPngBase64}" alt="Изометрия объёма" style="width:100%;height:auto">`
+    : (volume.schemeSvg || '');
+  const checks = (volume.checks || []).map((c) => [
+    c.status === 'ok' ? 'соблюдено' : c.status === 'exceeded' ? '<b class="warn">ПРЕВЫШЕНО</b>' : c.status === 'none' ? 'не задано' : '<b class="warn">требует проверки</b>',
+    esc(c.label || ''),
+    esc([c.basis, c.ruleStatus ? `статус правила: ${c.ruleStatus}` : '', c.conflict ? 'правила противоречат друг другу' : ''].filter(Boolean).join(' · ') || '—'),
+  ]);
+  return `
+<section class="break-before">
+  <h2>${index}. Объёмная модель варианта</h2>
+  ${image ? `<figure class="plan">${image}<figcaption>Объём варианта № ${esc(volume.variantNumber)}: ${esc(volume.engine || 'схема')}. Геометрия посчитана платформой по пятну варианта; параметры подтверждены человеком.</figcaption></figure>` : ''}
+  ${facts([
+    ['Этажность', s.floors ? String(s.floors) : null],
+    ['Высота этажа', s.floorHeightM ? `${num(s.floorHeightM)} м${s.firstFloorHeightM && s.firstFloorHeightM !== s.floorHeightM ? ` (первый ${num(s.firstFloorHeightM)} м)` : ''}` : null],
+    ['Фасад', s.facade ? esc({ ribs: 'рёбра (ламели) по контуру', curtain: 'витражное остекление', flat: 'глухие стены' }[s.facade.type] || s.facade.type) : null],
+    ['Уступы', (s.bands || []).length ? s.bands.map((b) => `с ${b.fromFloor} этажа на ${num(b.insetM)} м`).join('; ') : 'нет'],
+    ['Ядро', s.core && s.core.enabled ? `${num(s.core.widthM)} × ${num(s.core.lengthM)} м` : 'нет'],
+    ['Состояние сборки', esc(volume.statusLabel || volume.status)],
+  ])}
+  ${(volume.tep || []).length ? `<h3>${index}.1. Технико-экономические показатели объёма</h3>
+  ${table(['Показатель', 'Значение', 'Единица'], volume.tep.map((t) => [esc(t.name), num(t.value), esc(t.unit)]), { className: 'wide' })}
+  ${note('Площади и объёмы посчитаны по контурам этажей геометрически; это показатели объёмной схемы, а не обмер проекта.')}` : ''}
+  <h3>${index}.2. Сверка с предельной высотой</h3>
+  ${checks.length ? table(['Итог', 'Проверка', 'Основание'], checks, { className: 'wide' }) : missing('Сверка не выполнялась.')}
+  ${(volume.assumptions || []).length ? `<h3>${index}.3. Допущения</h3><ul>${volume.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
 </section>`;
 }
 
@@ -577,7 +621,7 @@ function buildHtml(opts) {
   const {
     session, site, variant, restrictions = [], zoneGroups = [], buildable = null,
     annotations = [], files = [], attributes = [], unresolved = [],
-    zonesSvg = '', variantSvg = '', date,
+    zonesSvg = '', variantSvg = '', date, volume = null,
   } = opts;
 
   const decisions = decisionsSection({ site });
@@ -585,6 +629,8 @@ function buildHtml(opts) {
   // появляется только там, где решения приняты
   let n = decisions ? 5 : 4;
   const variantHtml = variantSection({ svg: variantSvg, variant, index: n });
+  // объёмная модель — только когда она собрана для выбранного варианта
+  const volumeHtml = variant && volume ? volumeSection({ volume, index: (n += 1) }) : '';
   const actionsHtml = actionsSection({ variant, index: (n += 1) });
   const warningsHtml = warningsSection({ site, variant, index: (n += 1) });
   const provenanceHtml = provenanceSection({ site, index: (n += 1) });
@@ -598,6 +644,7 @@ ${sourceDataSection({ site, files })}
 ${restrictionsSection({ svg: zonesSvg, restrictions, zoneGroups, buildable, attributes, unresolved })}
 ${decisions}
 ${variantHtml}
+${volumeHtml}
 ${actionsHtml}
 ${warningsHtml}
 ${provenanceHtml}
@@ -605,4 +652,4 @@ ${annotationsHtml}
 </body></html>`;
 }
 
-module.exports = { buildHtml, footerTemplate, sourcesOf, statusLabel, STYLE };
+module.exports = { buildHtml, footerTemplate, sourcesOf, statusLabel, volumeSection, STYLE };

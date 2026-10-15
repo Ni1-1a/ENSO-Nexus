@@ -13,16 +13,23 @@
 const G = require('./site-geometry');
 const jts = require('./jts');
 const critical = require('./critical-objects');
+const access = require('./access');
 
 const VARIANT_COUNT = 4;
 
-/** Критерии дальнейшего поиска (ТЗ, п. 44). Рабочий пока один. */
+/**
+ * Критерии дальнейшего поиска (ТЗ, п. 44). Рабочих два: площадь и подъезд.
+ * «Лучший подъезд» включён 07.10.2026: проверка считается геометрией
+ * (`geometry/access.js`) и стоит на карточке КАЖДОГО варианта независимо от
+ * критерия; как критерий она ставит первыми варианты, к которым доезжает
+ * пожарная техника, и среди них — ближние к въезду.
+ */
 const CRITERIA = [
   { id: 'maxArea', label: 'Максимальная площадь застройки', enabled: true },
   { id: 'minRelocations', label: 'Минимум переносов', enabled: false },
   { id: 'minImpact', label: 'Минимум воздействия на существующие объекты', enabled: false },
   { id: 'minCost', label: 'Минимальная потенциальная стоимость', enabled: false },
-  { id: 'bestAccess', label: 'Лучший подъезд', enabled: false },
+  { id: 'bestAccess', label: 'Лучший подъезд', enabled: true },
   { id: 'maxParking', label: 'Максимум парковки', enabled: false },
   { id: 'efficientUse', label: 'Эффективное использование участка', enabled: false },
 ];
@@ -230,7 +237,36 @@ function rank(candidates, criterion) {
     || (b.areaM2 - a.areaM2);
   const byImpact = (a, b) => a.affected.length - b.affected.length || byArea(a, b);
   if (criterion === 'minRelocations' || criterion === 'minImpact') return [...candidates].sort(byImpact);
+  if (criterion === 'bestAccess') {
+    // сначала те, к кому доезжает пожарная техника; среди них — ближние к
+    // въезду; не проверенные (нет участка) идут после проверенных
+    const okRank = (c) => (c.access && c.access.ok === true ? 0 : (c.access && c.access.ok === false ? 2 : 1));
+    const dist = (c) => (c.access && Number.isFinite(c.access.distanceM) ? c.access.distanceM : Infinity);
+    const byAccess = (a, b) => (okRank(a) - okRank(b)) || (dist(a) - dist(b)) || byArea(a, b);
+    return [...candidates].sort(byAccess);
+  }
   return [...candidates].sort(byArea); // maxArea по умолчанию
+}
+
+/* ---------------- подъезд ---------------- */
+
+/**
+ * Проверка подъезда для кандидатов: подготовка площадки делается один раз на
+ * набор препятствий, а набор зависит от того, что кандидат сносит сам
+ * (задетые объекты уходят в мероприятия и площадку освобождают).
+ */
+function accessChecker(site, floors) {
+  const preps = new Map();
+  // площадку пересобирать стоит только ради ПРЕПЯТСТВИЙ: задетая сеть или
+  // колодец проезду не мешают и так, и их снос площадку не меняет
+  const obstacleIds = new Set(G.allObjects(site).filter((o) => access.OBSTACLE_TYPES.has(o.type)).map((o) => o.id));
+  return (c) => {
+    const gone = [...(c.affected || []), ...(c.removed || [])]
+      .map((a) => a.id).filter((id) => id && obstacleIds.has(id)).sort();
+    const key = gone.join(',');
+    if (!preps.has(key)) preps.set(key, access.prepare(site, { floors, ignoreIds: new Set(gone) }));
+    return access.check(preps.get(key), c.footprint);
+  };
 }
 
 /* ---------------- сборка вариантов ---------------- */
@@ -269,6 +305,12 @@ function build(site, candidates, { criterion = 'maxArea', count = VARIANT_COUNT 
     };
   });
 
+  // подъезд: при критерии «Лучший подъезд» нужен каждому кандидату до отбора,
+  // иначе — только отобранным (проверка одна на вариант, а кандидатов сотни)
+  const floors = Number(candidates[0].floors) || 1;
+  const checkAccess = accessChecker(site, floors);
+  if (criterion === 'bestAccess') for (const c of enriched) c.access = checkAccess(c);
+
   // Вариант 1 — строго без воздействия на критические объекты (решение владельца).
   const clean = rank(enriched.filter((c) => !c.touchesCritical && c.admissible), criterion);
   const rest = rank(enriched.filter((c) => !clean.includes(c)), criterion);
@@ -287,6 +329,7 @@ function build(site, candidates, { criterion = 'maxArea', count = VARIANT_COUNT 
   const pool = dedupeGeometric([...clean.slice(chosen.length ? 1 : 0), ...rest])
     .filter((c) => !chosen.includes(c) && shapeKey(c) !== (chosen[0] && shapeKey(chosen[0])));
   for (const c of selectDiverse(pool, Math.max(0, count - chosen.length), scale, chosen)) chosen.push(c);
+  for (const c of chosen) if (!c.access) c.access = checkAccess(c);
 
   const variants = chosen.slice(0, count).map((c, i) => toVariant(c, i + 1, site));
   if (variants.length < count) {
@@ -300,6 +343,9 @@ function toVariant(c, number, site) {
   const warnings = [];
   for (const v of c.violations) warnings.push(v.message);
   for (const w of c.warnings) warnings.push(w.message);
+  // подъезд не делает вариант недопустимым (проверка первой версии — о проезде,
+  // не о нормах расстояний), но в предупреждения и в комплект уходит
+  if (c.access && c.access.ok === false) warnings.push(`Подъезд пожарной техники к пятну не обеспечен: ${c.access.reason}`);
   const needsDecision = c.needsDecision || (number === 1 ? false : c.touchesCritical);
 
   return {
@@ -330,6 +376,9 @@ function toVariant(c, number, site) {
       removedCount: (c.removed || []).length,
       removedAreaM2: G.round((c.removed || []).reduce((s, a) => s + (a.areaM2 || 0), 0), 2),
       tep: actionsToTep(c.actions),
+      // подъезд пожарной техники от въезда к пятну: считается геометрией
+      // (geometry/access.js), на карточке — одной строкой «есть / нет»
+      access: c.access || null,
     },
     actions: c.actions,
     warnings,
@@ -342,4 +391,4 @@ function toVariant(c, number, site) {
   };
 }
 
-module.exports = { build, selectDiverse, dedupeGeometric, shapeKey, actionsFor, actionsToTep, rank, features, distance, CRITERIA, VARIANT_COUNT };
+module.exports = { build, selectDiverse, dedupeGeometric, shapeKey, actionsFor, actionsToTep, rank, features, distance, accessChecker, CRITERIA, VARIANT_COUNT };

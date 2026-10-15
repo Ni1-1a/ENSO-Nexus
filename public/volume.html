@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Объём здания — Enso-nexus</title>
+  <meta name="description" content="Объёмная модель варианта посадки: параметры подсказывает нейросеть, геометрию считает платформа, собирает Blender">
+  <meta name="theme-color" content="#f3efe6">
+  <link rel="stylesheet" href="tokens.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=62">
+  <link rel="stylesheet" href="mod.css?v=7">
+  <link rel="stylesheet" href="shell.css?v=14">
+  <link rel="stylesheet" href="volume.css?v=1">
+  <script src="boot.js?v=4"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23F3EFE6' stroke='%23D8D0C0' stroke-width='2'/><path d='M50 18 L82 34 L82 66 L50 82 L18 66 L18 34 Z' fill='none' stroke='%23B95740' stroke-width='6' stroke-linejoin='round'/><path d='M50 18 L50 50 L82 34 M50 50 L18 34 M50 50 L50 82' fill='none' stroke='%23B95740' stroke-width='4'/></svg>">
+</head>
+<body data-page="module" data-module="site">
+  <div class="shell" id="shell">
+    <div id="chrome"></div>
+    <main class="content" id="content">
+      <nav class="mod-crumbs" aria-label="Путь по модулю"><a id="vl-back" href="/">Посадка здания</a><span class="sep">/</span><span class="here">Объём здания</span></nav>
+      <header class="toolbar">
+        <h1>Объём здания</h1>
+        <p id="vl-sub" class="toolbar-sub">Вариант посадки → объёмная модель</p>
+        <p class="toolbar-note">Нейросеть подсказывает параметры по брифу и картинкам, человек подтверждает, геометрию считает платформа, собирает и рендерит Blender без окна. Координаты от модели не принимаются.</p>
+      </header>
+      <p id="vl-error" class="mod-error" role="alert" hidden></p>
+
+      <div class="mod-cols vl-cols">
+        <!-- ══════════ Параметры ══════════ -->
+        <section class="card" aria-label="Параметры объёма">
+          <h2>1. Вариант и бриф</h2>
+          <div id="vl-variant" class="vl-variant"><p class="hint">Вариант загружается…</p></div>
+
+          <div class="field">
+            <label for="vl-brief">Бриф</label>
+            <textarea id="vl-brief" rows="3" maxlength="4000" placeholder="Что за здание, что важно: назначение, характер фасада, вход, уступы…"></textarea>
+          </div>
+          <div class="field">
+            <label for="vl-images">Картинки-референсы (до 4, PNG/JPEG/WebP)</label>
+            <input id="vl-images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+            <div id="vl-previews" class="vl-previews"></div>
+          </div>
+          <div class="mod-bar">
+            <button id="vl-draft" class="btn btn-quiet" type="button">Подсказки нейросети</button>
+            <span id="vl-draft-state" class="hint"></span>
+          </div>
+          <div id="vl-hints" class="vl-hints" hidden></div>
+
+          <h2 class="mod-h2-gap">2. Параметры объёма</h2>
+          <p class="h2-note">Поля заполняются руками или из подсказок. Пустое поле — умолчание платформы, оно будет названо в допущениях.</p>
+          <form id="vl-form" class="mod-form" autocomplete="off">
+            <div class="vl-grid">
+              <label class="field"><span>Этажность</span><input name="floors" type="number" min="1" max="100" step="1"></label>
+              <label class="field"><span>Высота этажа, м</span><input name="floorHeightM" type="number" min="2.4" max="8" step="0.05" placeholder="3.3"></label>
+              <label class="field"><span>Первый этаж, м</span><input name="firstFloorHeightM" type="number" min="2.4" max="10" step="0.05" placeholder="как этаж"></label>
+              <label class="field"><span>Парапет, м</span><input name="parapetM" type="number" min="0" max="3" step="0.1" placeholder="1.0"></label>
+            </div>
+            <fieldset class="vl-fs">
+              <legend>Ядро (лестницы и лифты)</legend>
+              <div class="vl-grid">
+                <label class="field"><span>Ядро</span><select name="coreEnabled"><option value="">авто (от 2 этажей)</option><option value="true">есть</option><option value="false">нет</option></select></label>
+                <label class="field"><span>Положение</span><select name="corePosition"><option value="center">в центре</option><option value="north">у северной стороны</option><option value="south">у южной стороны</option><option value="east">у восточной стороны</option><option value="west">у западной стороны</option></select></label>
+                <label class="field"><span>Ширина, м</span><input name="coreWidthM" type="number" min="2" max="30" step="0.1" placeholder="авто"></label>
+                <label class="field"><span>Длина, м</span><input name="coreLengthM" type="number" min="2" max="40" step="0.1" placeholder="авто"></label>
+              </div>
+            </fieldset>
+            <fieldset class="vl-fs">
+              <legend>Фасад</legend>
+              <div class="vl-grid">
+                <label class="field"><span>Тип</span><select name="facadeType"><option value="ribs">рёбра (ламели) по контуру</option><option value="curtain">витражное остекление</option><option value="flat">глухие стены</option></select></label>
+                <label class="field"><span>Шаг рёбер, м</span><input name="ribSpacingM" type="number" min="0.6" max="12" step="0.1" placeholder="1.5"></label>
+                <label class="field"><span>Вынос рёбер, м</span><input name="ribDepthM" type="number" min="0.1" max="2.5" step="0.05" placeholder="0.6"></label>
+                <label class="field"><span>Доля остекления</span><input name="glassShare" type="number" min="0" max="1" step="0.05" placeholder="0.6"></label>
+              </div>
+            </fieldset>
+            <fieldset class="vl-fs">
+              <legend>Уступ верхних этажей</legend>
+              <div class="vl-grid">
+                <label class="field"><span>С этажа</span><input name="bandFromFloor" type="number" min="2" max="100" step="1" placeholder="нет"></label>
+                <label class="field"><span>Уступ внутрь, м</span><input name="bandInsetM" type="number" min="0.1" max="30" step="0.1" placeholder="нет"></label>
+              </div>
+            </fieldset>
+            <fieldset class="vl-fs">
+              <legend>Окружение и рендер</legend>
+              <div class="vl-grid">
+                <label class="field field-inline"><input name="ctxBuildings" type="checkbox" checked><span>существующие строения</span></label>
+                <label class="field field-inline"><input name="ctxZones" type="checkbox" checked><span>зоны и допустимая территория</span></label>
+                <label class="field field-inline"><input name="ctxRoads" type="checkbox" checked><span>проезды и стоянки</span></label>
+                <label class="field"><span>Высота существующих, м</span><input name="existingHeightM" type="number" min="1" max="200" step="0.5" placeholder="6"></label>
+                <label class="field"><span>Сэмплов рендера</span><input name="samples" type="number" min="4" max="256" step="4" placeholder="32"></label>
+              </div>
+            </fieldset>
+            <div class="mod-bar">
+              <button id="vl-build" class="btn btn-primary" type="submit">Собрать модель</button>
+              <span id="vl-blender" class="hint">Blender: проверяется…</span>
+            </div>
+          </form>
+        </section>
+
+        <!-- ══════════ Модель ══════════ -->
+        <section class="card" aria-label="Объёмная модель">
+          <h2>3. Модель</h2>
+          <div id="vl-models" class="vl-models"></div>
+          <div id="vl-status" class="vl-status hint">Модель ещё не собиралась.</div>
+          <div id="vl-stage" class="vl-stage">
+            <canvas id="vl-canvas" class="vl-canvas" hidden></canvas>
+            <img id="vl-render" class="vl-render" alt="Рендер объёма" hidden>
+            <div id="vl-scheme" class="vl-scheme" hidden></div>
+            <div class="vl-stage-tools">
+              <button id="vl-view-3d" class="btn btn-quiet btn-sm" type="button" hidden>3D</button>
+              <button id="vl-view-iso" class="btn btn-quiet btn-sm" type="button" hidden>Изометрия</button>
+              <button id="vl-view-persp" class="btn btn-quiet btn-sm" type="button" hidden>Перспектива</button>
+              <button id="vl-view-scheme" class="btn btn-quiet btn-sm" type="button" hidden>Схема</button>
+            </div>
+          </div>
+          <div id="vl-checks" class="vl-checks"></div>
+          <div id="vl-tep"></div>
+          <div id="vl-assumptions" class="vl-assumptions"></div>
+          <div id="vl-files" class="vl-files"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="auth-screen" class="auth" data-state="enter" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <div class="auth-sheet">
+      <div class="auth-mark" aria-hidden="true">
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M20 33 L78 23 L82 71 L25 80 Z" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="42" y="45" width="27" height="20" stroke="currentColor" stroke-width="4"/>
+          <path d="M28 41 L73 33" stroke="currentColor" stroke-width="3.5" stroke-dasharray="7 5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 id="auth-title" class="auth-title">Enso-nexus</h1>
+      <p class="auth-sub">Модуль «Посадка здания» · объём</p>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <label class="auth-field">
+          <span>Фамилия</span>
+          <input id="auth-last" type="text" name="lastName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+        </label>
+        <label class="auth-field">
+          <span>Имя</span>
+          <input id="auth-first" type="text" name="firstName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" required>
+        </label>
+        <p id="auth-error" class="auth-error" role="alert" hidden></p>
+        <button id="auth-submit" class="btn btn-primary auth-submit" type="submit">Войти на платформу</button>
+        <p id="auth-mode-note" class="auth-note"></p>
+      </form>
+
+      <div class="auth-pending">
+        <h2>Заявка отправлена</h2>
+        <p>Имя <b id="auth-pending-name"></b> добавлено в список заявок.
+           Доступ откроется, когда владелец платформы одобрит запись.</p>
+        <div class="auth-actions">
+          <button id="auth-recheck" class="btn btn-primary btn-sm" type="button">Проверить снова</button>
+          <button id="auth-another" class="btn btn-quiet btn-sm" type="button">Другое имя</button>
+        </div>
+      </div>
+
+      <div class="auth-fail">
+        <h2>Сервер не отвечает</h2>
+        <p>Скорее всего, компьютер с платформой выключен. Попробуйте ещё раз через минуту.</p>
+        <div class="auth-actions">
+          <button id="auth-retry" class="btn btn-primary btn-sm" type="button">Повторить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="auth.js?v=5"></script>
+  <script src="shell.js?v=11"></script>
+  <script src="zone-style.js?v=3"></script>
+  <script src="geo-transform.js?v=3"></script>
+  <script src="viewer.js?v=20"></script>
+  <script type="module" src="volume.js?v=4"></script>
+</body>
+</html>

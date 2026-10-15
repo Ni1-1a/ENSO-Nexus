@@ -218,13 +218,13 @@ S+U — `404 { error: "Проект не найден" }` всем, включа
 | DELETE | `/api/sessions/:id/annotations/:aid` | удалить выделение | S+U |
 | POST | `/api/sessions/:id/annotations/:aid/ask` | вопрос модели по выделенной области (мультимодальный контекст) | S+U |
 | POST | `/api/sessions/:id/plan/restrictions` | расчёт зон ограничений: модель даёт правила, движок строит полигоны | S+U |
-| POST | `/api/sessions/:id/plan/variants` | сгенерировать четыре различающихся варианта посадки | S+U |
+| POST | `/api/sessions/:id/plan/variants` | сгенерировать четыре различающихся варианта посадки; `criterion` — `maxArea` (умолчание) или `bestAccess`; у каждого варианта `metrics.access` — подъезд пожарной техники (`ok`, `label`, `widthM`, `basis`, `entry`, `distanceM`, `reason`, `note`), считается геометрией | S+U |
 | GET | `/api/sessions/:id/plan/variants` | варианты и решения по ним | S |
 | POST | `/api/sessions/:id/plan/actions/:actionId` | решение по мероприятию с критическим объектом | S+U |
 | POST | `/api/sessions/:id/plan/variants/:variantId/select` | выбрать вариант; `{ decisions: [{ actionId, decision: "allow" \| "forbid" }], decidedBy? }` | S+U |
 | POST | `/api/sessions/:id/plan/export` | комплект по выбранному варианту: PDF, схема PNG, чертёж | S+U |
 | GET | `/api/sessions/:id/critical-objects/unknown` | объекты чертежа, класс которых базе неизвестен | S |
-| GET | `/api/sessions/:id/provenance/graph` | граф происхождения сессии (07.10.2026): `{ nodes: [{ id: "тип:ключ", type, kind, label, sub, props, orphan?, why? }], edges: [{ from, to, rel }], types, stats: { nodes, edges, coverage, missing, builtMs }, missing, planId, version }` — строится живым из тех же таблиц, что план; типы колонок — `public/provenance-core.js`; `?include=<objectId>,…` добавляет объекты плана, которые ни в чём не участвуют | S |
+| GET | `/api/sessions/:id/provenance/graph` | граф происхождения сессии (07.10.2026): `{ nodes: [{ id: "тип:ключ", type, kind, label, sub, props, orphan?, why? }], edges: [{ from, to, rel }], types, stats: { nodes, edges, coverage, missing, builtMs }, missing, planId, version }` — строится живым из тех же таблиц, что план; типы колонок — `public/provenance-core.js` | S |
 | GET | `/api/sessions/:id/provenance/of/:nodeId` | цепочка «откуда это» для узла: `{ node, ancestors, descendants, edges, links, missing }`; `?down=` — глубина следствий (1); узел вьювера — `object:<id>`, зона — `zone:<id>`, выбранный вариант — `variant:selected`, территория — `buildable:plan`; нет узла → `404` | S |
 
 ### Этапы согласования
@@ -244,6 +244,30 @@ S+U — `404 { error: "Проект не найден" }` всем, включа
 | GET | `/api/sessions/:id/results/:resultId/download` | скачивание (`Content-Disposition: attachment`) | S |
 
 Типовой набор: `ОТЧЁТ.md`, `session-data.json`, `генплан-эскиз.dxf`, `результаты.zip`.
+
+### Объём здания — `/api/sessions/:id/volume`
+
+Объёмная модель варианта посадки (2026-10-07). Нейросеть подсказывает
+параметры, человек подтверждает, геометрию считает код, собирает Blender без
+окна. Права — как у вариантов. Файлы модели лежат в
+`data/outputs/<сессия>/volume/<модель>/` и отдаются только по белому списку имён.
+
+| Метод | Путь | Смысл | Заголовок |
+|---|---|---|---|
+| GET | `/sessions/:id/volume/status` | Доступен ли Blender (`blender.available`, `version`, `reason`), сколько моделей в сессии | S |
+| POST | `/sessions/:id/volume/draft` | multipart: `variantId`, `brief`, `images[]` (до 4, PNG/JPEG/WebP по сигнатуре, до 6 МБ). Подсказки модели: `hints[] {field, value, label, source, confidence, note}`, `rejected[]`, `siteNotes[]`, `missingData[]`, `anomalies[]`, `route`. Картинки модели без зрения — `422` | S+U |
+| POST | `/sessions/:id/volume/models` | `{variantId, spec}` — спецификация: `floors`, `floorHeightM`, `firstFloorHeightM`, `parapetM`, `core{enabled, position, widthM, lengthM}`, `facade{type: ribs\|curtain\|flat, ribSpacingM, ribDepthM, glassShare}`, `bands[{fromFloor, insetM}]`, `context{buildings, zones, roads, existingHeightM}`, `render{samples, width, height}`. Пустое — умолчание (названо в `assumptions`), противоречие — `422 {error, errors[]}`. Ответ `201 {model}` со статусом `queued` (Blender в очереди) или `no_blender` | S+U |
+| GET | `/sessions/:id/volume/models` | Список моделей сессии | S |
+| GET | `/sessions/:id/volume/models/:mid` | Модель: `spec`, `tep[]`, `checks[]` (сверка с предельной высотой: `ok\|exceeded\|needs_check\|none`, `basis`, `conflict`), `assumptions[]`, `warnings[]`, `status`, `statusLabel`, `engine`, `files{}`, `stats{}`, `note` | S |
+| GET | `/sessions/:id/volume/models/:mid/files/:name` | Файл модели: `model.glb`, `model.obj`, `model.mtl`, `model.blend`, `iso.png`, `persp.png`, `scheme.svg`, `build.log`, `payload.json`; `?download=1` — вложением | S |
+| DELETE | `/sessions/:id/volume/models/:mid` | Удалить модель и её файлы | S+U |
+
+Статусы модели: `queued` → `building` → `done` / `failed` (причина в `note`);
+`no_blender` — Blender не найден, есть только схема (`scheme.svg`), ТЭП и
+сверка. После перезапуска сервера незавершённые сборки получают `failed`.
+Собранные файлы дублируются в результаты сессии (`ОБЪЁМ-вариант-N.glb`,
+`…-изометрия.png`, `….blend`), а комплект PDF получает раздел «Объёмная модель
+варианта».
 
 ## Статистика — `/api/stats`
 

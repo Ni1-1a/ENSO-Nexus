@@ -75,6 +75,11 @@ const config = {
   localAiOcrModel: process.env.LOCAL_AI_OCR_MODEL || 'qwen/qwen3-vl-30b', // vision-модель для VLM-OCR
   localAiMaxTokens: int('LOCAL_AI_MAX_TOKENS', 12288),
   localAiTimeoutMs: int('LOCAL_AI_TIMEOUT', 480000), // очередь LM Studio может быть занята (OCR и др.)
+  // «Объём здания»: Blender без окна (services/volume). Пусто — ищется в стандартных
+  // местах (/Applications, /usr/bin, snap, PATH). Таймаут — на одну сборку с рендером.
+  blenderBin: process.env.BLENDER_BIN || '',
+  blenderTimeoutMs: int('BLENDER_TIMEOUT', 600000),
+  volumeRenderSamples: int('VOLUME_RENDER_SAMPLES', 32),
   // Повторы облачного вызова при перегрузке провайдера (429 «engine overloaded»,
   // 5xx) и при обрыве ответа на середине; пауза удваивается от базовой
   // (15 → 30 → 60 с). Прогон 09.09.2026: Kimi отвечал 429 «The engine is
@@ -173,11 +178,6 @@ const config = {
    * ADVERSARY_REVIEW=0 выключает целиком — ответы уходят как есть.
    */
   adversaryReview: process.env.ADVERSARY_REVIEW !== '0',
-  maxContinuations: int('MAX_CONTINUATIONS', 4),
-  maxConcurrentJobs: int('MAX_CONCURRENT_JOBS', 2),
-  // Потолок кругов уточнений: после стольких отвеченных вопросов анализ обязан
-  // выпустить отчёт на допущениях. Без потолка модель спрашивает бесконечно.
-  maxClarificationAnswers: int('MAX_CLARIFICATION_ANSWERS', 8),
   /**
    * Возврат неподтверждённой находки модели-автору (07.10.2026, решение владельца:
    * до двух кругов). Находка, у которой код не нашёл цитату в тексте документа
@@ -189,6 +189,11 @@ const config = {
    * считает, счётчик запросов не расходует). QUOTE_RETRY_ROUNDS=0 выключает.
    */
   quoteRetryRounds: Math.max(0, int('QUOTE_RETRY_ROUNDS', 2)),
+  maxContinuations: int('MAX_CONTINUATIONS', 4),
+  maxConcurrentJobs: int('MAX_CONCURRENT_JOBS', 2),
+  // Потолок кругов уточнений: после стольких отвеченных вопросов анализ обязан
+  // выпустить отчёт на допущениях. Без потолка модель спрашивает бесконечно.
+  maxClarificationAnswers: int('MAX_CLARIFICATION_ANSWERS', 8),
 
   // Memory management
   recentMessagesInContext: int('RECENT_MESSAGES_IN_CONTEXT', 24),
@@ -242,17 +247,6 @@ const config = {
   kimiApiKey: process.env.KIMI_API_KEY || '',
   kimiModel: process.env.KIMI_MODEL || 'kimi-k2.6',
   kimiBaseUrl: process.env.KIMI_BASE_URL || 'https://api.moonshot.ai/v1',
-  /*
-   * Claude по подписке владельца — ТЕСТОВЫЙ маршрут (13.10.2026). Шлюз мака
-   * (~/enso/mac/claude-sub.js) отвечает через Claude Code из подписки, без
-   * API-ключа. Провайдер `claude-sub` доступен ТОЛЬКО записи с `owner: true`
-   * в users.json (ai/cloud-access.js): подписку нельзя раздавать другим.
-   * Пустой адрес или ключ — провайдера нет в списке ни у кого.
-   */
-  claudeSubBaseUrl: (process.env.CLAUDE_SUB_BASE_URL || '').replace(/\/+$/, ''),
-  claudeSubApiKey: process.env.CLAUDE_SUB_API_KEY || '',
-  claudeSubModel: process.env.CLAUDE_SUB_MODEL || 'claude-sonnet-5-5',
-  claudeSubMaxTokens: Math.min(int('CLAUDE_SUB_MAX_TOKENS', 32000), 32000),
   // Окно моделей Moonshot — 262144 токена, отдельного потолка на ответ у API нет
   // (проверено запросом 2026-08-08: max_tokens=262144 принимается). kimi-k3 —
   // рассуждающая модель: размышления расходуют этот же лимит, поэтому урезать его
@@ -428,7 +422,7 @@ const config = {
   promptVersion: '1.4.0',
 
   /*
-   * Офис (ТЗ 08.10.2026): скрытая страница с агентами как
+   * Пиксельный офис (ТЗ 08.10.2026): скрытая страница с агентами как
    * сотрудниками здания. Страница и API живут на OFFICE_PATH (по умолчанию
    * /office; длинный неугадываемый путь — одна настройка). Входа нет
    * (решение владельца), поэтому обязательны лимиты: OFFICE_RUNS_PER_HOUR и

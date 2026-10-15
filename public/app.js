@@ -1107,6 +1107,34 @@ function variantHintsHtml(run) {
   </div>`;
 }
 
+/**
+ * Подъезд пожарной техники — одна строка на карточке: «подъезд есть / нет».
+ * Считается геометрией на сервере (geometry/access.js) и приходит в
+ * `metrics.access`; подробности (ширина полосы, основание, допущения,
+ * причина отказа) — во всплывающей подсказке, чтобы строка оставалась строкой.
+ */
+function accessChipHtml(a) {
+  if (!a || !a.label) return '';
+  const cls = a.ok === true ? 'ok' : (a.ok === false ? 'bad' : 'unknown');
+  const tail = a.ok === true && Number.isFinite(a.distanceM) ? ` · ${a.distanceM} м от въезда` : '';
+  const title = [
+    a.ok === false ? a.reason : '',
+    a.widthM ? `Полоса проезда ${String(a.widthM).replace('.', ',')} м (${a.basis || 'СП 4.13130.2013'})` : '',
+    a.note || '',
+  ].filter(Boolean).join('. ');
+  return `<span class="pc-access ${cls}" title="${esc(title)}">${esc(a.label)}${esc(tail)}</span>`;
+}
+
+/** Страница «Объём здания» для варианта: проект, сессия и вариант — в адресе. */
+function volumeHref(variant) {
+  const pid = (window.EnsoShell && window.EnsoShell.projectId) || '';
+  const params = new URLSearchParams();
+  if (pid) params.set('project', pid);
+  if (state.session) params.set('session', state.session.id);
+  params.set('variant', variant.id);
+  return `volume.html?${params.toString()}`;
+}
+
 function variantsCardHtml(data, fresh) {
   const run = state.run;
   if (!run || !Array.isArray(run.variants)) {
@@ -1138,9 +1166,11 @@ function variantsCardHtml(data, fresh) {
         <span>${m.rotationDeg}°</span>${m.floors ? `<span>${m.floors} эт.</span>` : ''}
         ${Number.isFinite(m.corners) ? `<span title="${m.orthogonal === false ? 'есть непрямые углы' : 'все углы прямые'}">углов: ${m.corners}${m.orthogonal === false ? ' ⚠' : ''}</span>` : ''}
         ${m.affectedCount ? `<span>задето ${m.affectedCount}</span>` : ''}
-        ${m.removedCount ? `<span title="Решение о сносе или переносе уже принято — воздействием варианта это не считается, но в ТЭП попадает">под снос ${m.removedCount} · ${m.removedAreaM2} м²</span>` : ''}</span>
+        ${m.removedCount ? `<span title="Решение о сносе или переносе уже принято — воздействием варианта это не считается, но в ТЭП попадает">под снос ${m.removedCount} · ${m.removedAreaM2} м²</span>` : ''}
+        ${accessChipHtml(m.access)}</span>
       </button>
       ${actionsHtml(vv, fresh)}
+      <a class="btn btn-quiet btn-sm pc-volume" href="${esc(volumeHref(vv))}" title="Объёмная модель варианта: параметры подсказывает нейросеть, геометрию считает платформа, собирает Blender">Объём 3D</a>
     </div>`;
   }).join('');
   const picked = run.variants.find((vv) => vv.selected);

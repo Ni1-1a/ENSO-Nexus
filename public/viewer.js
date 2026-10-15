@@ -368,6 +368,10 @@
       lines.push(`${p.shapeLabel || 'форма'}${Number.isFinite(p.corners) ? ` · ${p.corners} углов` : ''}${p.orthogonal === false ? ' · есть непрямые углы' : ''}`);
       lines.push(`${p.areaM2} м² · ${p.width} × ${p.length} м · поворот ${p.rotationDeg}°${p.floors ? ` · ${p.floors} эт.` : ''}`);
       if (p.shapeNote) lines.push(p.shapeNote);
+      // подъезд пожарной техники посчитан сервером (geometry/access.js)
+      if (p.access && p.access.label) {
+        lines.push(`${p.access.label}${p.access.ok === true && Number.isFinite(p.access.distanceM) ? ` · ${p.access.distanceM} м от въезда` : ''}${p.access.ok === false && p.access.reason ? ` — ${p.access.reason}` : ''}`);
+      }
       return lines.join('\n');
     }
     if (layerId === 'annotations') {
@@ -1097,6 +1101,11 @@
       fact(dl, 'Поворот', Number.isFinite(p.rotationDeg) ? `${p.rotationDeg}°` : '');
       fact(dl, 'Этажей', p.floors);
       fact(dl, 'Задето объектов', p.affectedCount);
+      if (p.access && p.access.label) {
+        fact(dl, 'Подъезд', `${p.access.label}${p.access.ok === true && Number.isFinite(p.access.distanceM) ? ` (${p.access.distanceM} м от въезда)` : ''}`
+          + `${p.access.ok === false && p.access.reason ? ` — ${p.access.reason}` : ''}`
+          + `${p.access.widthM ? `; полоса ${String(p.access.widthM).replace('.', ',')} м, ${p.access.basis || ''}` : ''}`);
+      }
       if (p.shapeNote) fact(dl, 'Примечание', p.shapeNote);
       showProps();
       draw();

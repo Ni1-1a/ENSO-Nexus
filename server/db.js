@@ -188,6 +188,30 @@ for (const sql of [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_actions_variant ON placement_actions(variant_id)',
 
+  // «Объём здания» (2026-10-07): объёмные модели вариантов посадки. Спецификация
+  // подтверждена человеком, геометрия посчитана кодом (services/volume/spec.js),
+  // файлы собраны Blender без окна. Живут рядом с вариантом и умирают с сессией.
+  `CREATE TABLE IF NOT EXISTS volume_models (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    variant_id TEXT NOT NULL,
+    variant_number INTEGER NOT NULL DEFAULT 0,
+    spec TEXT NOT NULL,
+    tep TEXT NOT NULL DEFAULT '[]',
+    checks TEXT NOT NULL DEFAULT '[]',
+    assumptions TEXT NOT NULL DEFAULT '[]',
+    warnings TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'queued',
+    engine TEXT DEFAULT '',
+    files TEXT NOT NULL DEFAULT '{}',
+    stats TEXT NOT NULL DEFAULT '{}',
+    note TEXT DEFAULT '',
+    created_by TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    finished_at TEXT DEFAULT ''
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_volume_session ON volume_models(session_id, created_at)',
+
   // База критической инфраструктуры: по КЛАССАМ объектов, живёт между проектами
   // и переживает их удаление (ТЗ, п. 45). Подпись подтвердившего обязательна.
   `CREATE TABLE IF NOT EXISTS critical_objects (

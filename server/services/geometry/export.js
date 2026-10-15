@@ -79,6 +79,26 @@ function saveResult(sessionId, filename, title, format, buffer) {
   return { id, filename, title, format, size: buffer.length };
 }
 
+/** Последняя собранная объёмная модель варианта с картинкой для вёрстки; null — объём не собирался. */
+function volumeForReport(sessionId, variant) {
+  if (!variant) return null;
+  try {
+    const volume = require('../volume');
+    const model = volume.latestForVariant(sessionId, variant.id);
+    if (!model) return null;
+    const png = volume.filePath(sessionId, model.id, 'iso.png');
+    const svg = volume.filePath(sessionId, model.id, 'scheme.svg');
+    return {
+      ...model,
+      isoPngBase64: png ? fs.readFileSync(png).toString('base64') : '',
+      schemeSvg: !png && svg ? fs.readFileSync(svg, 'utf8') : '',
+    };
+  } catch (err) {
+    console.warn('[export] объём в комплект не попал:', err.message);
+    return null;
+  }
+}
+
 /**
  * Комплект по выбранному варианту: PDF, растровая схема и чертёж.
  *
@@ -109,8 +129,11 @@ async function buildPackage(sessionId, { session, site, variant, restrictions, b
   const zonesRecord = require('./zones').latest(sessionId);
   const zoneData = (zonesRecord && zonesRecord.zones) || {};
 
+  // объёмная модель выбранного варианта (services/volume): рендер Blender или схема кодом
+  const volume = volumeForReport(sessionId, variant);
+
   const html = report.buildHtml({
-    session, site, variant, restrictions: restrictions || [], buildable,
+    session, site, variant, restrictions: restrictions || [], buildable, volume,
     // группы показа: легенда под схемой обязана совпадать с самой схемой,
     // а она рисуется свёрнутой, когда зон много
     zoneGroups: site.zoneGroups || zoneData.zoneGroups || [],
@@ -156,4 +179,4 @@ async function buildPackage(sessionId, { session, site, variant, restrictions, b
 
 // buildHtml переехал в services/geometry/report.js — там вёрстка комплекта целиком.
 // Имя оставлено прежним: на него ссылаются вызывающие и тесты.
-module.exports = { buildPackage, buildHtml: require('./report').buildHtml, planSvg, zonesSvg, saveResult };
+module.exports = { buildPackage, buildHtml: require('./report').buildHtml, planSvg, zonesSvg, saveResult, volumeForReport };
