@@ -1,0 +1,29 @@
+# ENSO Nexus Pilot 1 — именной туннель (постоянный адрес)
+tunnel: 73ae7cf2-b2be-47f1-bfc3-80241846e71c
+credentials-file: /Users/nikita/.cloudflared/73ae7cf2-b2be-47f1-bfc3-80241846e71c.json
+
+# QUIC (UDP/7844) в этой сети режется наглухо: «handshake did not complete in time».
+# http2 идёт по TCP/7844 — тоже не панацея (см. ниже), но ведёт себя предсказуемее
+# и на нормальной сети работает, поэтому оставлен как более совместимый вариант.
+#
+# 2026-08-14: сеть блокирует Cloudflare Tunnel целиком, снаружи — ошибка 1033.
+# Проверено: TCP на 198.41.192.47:7844 открывается и openssl завершает TLS с
+# настоящим сертификатом Cloudflare, но рукопожатие самого cloudflared на том же
+# адресе рвётся с EOF — то есть режут не порт, а сигнатуру клиента (Application
+# Control на FortiGate). IPv6 к краю закрыт отдельно: «no route to host» на 7844
+# при живом IPv6 на 443. Обход с этой машины невозможен — нужен либо доступ через
+# другую сеть, либо исключение на межсетевом экране.
+protocol: http2
+
+ingress:
+  - hostname: app.enso-nexus.ru
+    service: http://localhost:3000
+  - hostname: enso-nexus.ru
+    service: http://localhost:3000
+  - hostname: www.enso-nexus.ru
+    service: http://localhost:3000
+  - hostname: enso-nexus.com
+    service: http://localhost:3000
+  - hostname: www.enso-nexus.com
+    service: http://localhost:3000
+  - service: http_status:404

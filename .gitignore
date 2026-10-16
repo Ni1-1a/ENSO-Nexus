@@ -29,6 +29,11 @@ users.json.bak
 # резервные копии scripts/backup.sh
 backups/
 
+# туннель Cloudflare (перенесено из Pilot 1 при реструктуризации 16.10.2026):
+# config.yml — без секретов, можно в репозиторий; сертификат и json-учётка туннеля — нет
+deploy/cloudflared/*.pem
+deploy/cloudflared/*.json
+
 # ревизор: отчёты .revizor/reports/ коммитятся (их читают хуки), артефакты прогонов — нет
 .revizor/screens/
 .revizor/lighthouse/

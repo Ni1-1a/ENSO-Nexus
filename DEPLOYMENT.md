@@ -87,7 +87,7 @@ cloudflared tunnel ingress validate
 ## Порядок деплоя (Render)
 
 1. Запушить папку `enso-platform/` на GitHub. Локальный git-репозиторий уже создан (коммит готов). Через **GitHub Desktop**: File → Add Local Repository → выбрать `ENSO-Nexus/enso-platform` → Push (репозиторий `Ni1-1a/ENSO-Nexus` уже создан на GitHub; в диалоге публикации выбрать его или нажать Publish).
-   `.gitignore` уже исключает `node_modules/`, `data/`, `logs/`, `.env` — секреты и данные пользователей в git не попадают. **Не публикуйте всю папку ENSO-Nexus целиком**: в ней есть закрытые документы и файлы с паролями (например, `n8n-Docker/.nc_pg_password`).
+   `.gitignore` уже исключает `node_modules/`, `data/`, `logs/`, `.env` — секреты и данные пользователей в git не попадают. **Не публикуйте всю папку ENSO-Nexus целиком**: в ней есть закрытые документы и файлы с паролями (например, `40-Сервисы/Нормоконтроль-n8n/развёрнуто-2026-07/.nc_pg_password`).
 2. В [dashboard.render.com](https://dashboard.render.com): **New → Blueprint** → указать репозиторий. Render прочитает `render.yaml` и создаст сервис `enso-nexus-pilot1`.
    (Либо **New → Web Service** вручную: Build `npm ci`, Start `npm start`, Health check `/api/health`.)
 3. В настройках сервиса → **Environment** добавить секрет:

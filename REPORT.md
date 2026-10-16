@@ -19,8 +19,8 @@
 ## 1. Что было изучено
 
 - Структура репозитория `ENSO-Nexus` (папки Pilot 1, Knowledge-Base, Compliance, Preference и др.).
-- `Pilot 1/PIPELINE-posadka-avivak2.md` — пайплайн «12 шагов посадки здания» (23 агента, gate-остановки, роутинг моделей).
-- `Pilot 1/avivak2-posadka/` — развернутый каркас пилота: CLAUDE.md, 23 агента, 9 slash-команд, контракты, локальный webapp (FastAPI + shapely), артефакты прогона `2026-07-28_run1` (constraints, envelope, варианты, DXF, отчёты).
+- `50-Пилоты/АВИВАК-2-посадка/Пайплайн посадки — архитектура.md` (бывший `Pilot 1/PIPELINE-posadka-avivak2.md`) — пайплайн «12 шагов посадки здания» (23 агента, gate-остановки, роутинг моделей).
+- `50-Пилоты/АВИВАК-2-посадка/avivak2-posadka/` — развернутый каркас пилота: CLAUDE.md, 23 агента, 9 slash-команд, контракты, локальный webapp (FastAPI + shapely), артефакты прогона `2026-07-28_run1` (constraints, envelope, варианты, DXF, отчёты).
 - **Чат `Генплан по ГОСТ 21.508 (fork)`** — прочитан целиком через session-management API (211 сообщений): полный прогон S0–S8 по объекту «Авивак-2» (Горбунки, МСК-47), перебор 27 вариантов посадки, генерация 13 DXF, ZIP-архив и отчёт.
 - Библиотека skills: `Preference/claude-skills-library` (категории design/devops/security/docs/coding/extensions/anthropic-skills) и `ENSO-Nexus/Preference/claude-skills-library`; `.claude/skills` в avivak2-posadka (пуста).
 
@@ -79,7 +79,7 @@ Express (server/)
 
 ## 8. Структура директорий
 
-См. README.md → «Структура». Рабочая папка: `ENSO-Nexus/Pilot 1/Web`.
+См. README.md → «Структура». Рабочая папка: `ENSO-Nexus/Pilot 1/Web` (с 27.08.2026 — `ENSO-Nexus/enso-platform`).
 
 ## 9. Реализованные пользовательские сценарии
 
