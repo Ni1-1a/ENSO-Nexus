@@ -4,7 +4,7 @@
  * office.html на стенде, ждёт сборку сцены, зовёт `__office.audit('all')` и
  * печатает дефекты по зонам. Тот же модуль использует tests/office.test.js.
  *
- *   node scripts/office-audit.js [http://127.0.0.1:3215] [--json out.json] [--journal office-audit-journal.md --note "круг 3"]
+ *   node scripts/office-audit.js [http://127.0.0.1:3215] [--json out.json] [--journal docs/modules/office-audit-journal.md --note "круг 3"]
  *   зонды: --probe <re> (габариты по имени), --children <re> (дети контейнера),
  *          --near x,y,z,r (все меши у точки, в т.ч. безымянные), --lowverts <re> --limit y
  *
