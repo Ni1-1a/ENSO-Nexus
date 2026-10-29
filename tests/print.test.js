@@ -499,5 +499,5 @@ test('страница print.html — отдельная вкладка: вхо�
   // 29.10.2026: разбор «только анализ» — пакетов нет, ZIP собирать не из чего; кнопка обязана сказать это, а не молчать
   assert.match(js, /ZIP недоступен: разбор шёл с флажком «Только анализ/, 'кнопка ZIP без пакетов объясняет причину');
   assert.match(js, /'aria-disabled': noPackages/, 'кнопка ZIP без пакетов помечена недоступной');
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'print.html'), 'utf8'), /print\.js\?v=3/, 'print.js правился — версия поднята');
+  assert.ok(Number(/print\.js\?v=(\d+)/.exec(html)[1]) >= 3, 'print.js правился — версия должна вырасти');
 });
