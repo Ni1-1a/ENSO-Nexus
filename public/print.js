@@ -561,11 +561,34 @@
   function renderDownloads() {
     const box = $('pr-downloads');
     box.innerHTML = '';
+    // ZIP собирается из пакетов: без них сервер адреса архива не выдаёт. Раньше
+    // кнопка оставалась яркой и при нажатии молчала — так было в разборе
+    // «только анализ» (29.10.2026); теперь причина видна до нажатия и после.
+    const noPackages = !(S.job.packages || []).length;
+    const scanOnly = Boolean(S.job.settings && S.job.settings.scanOnly);
+    const zipWhy = !noPackages ? ''
+      : scanOnly ? 'ZIP недоступен: разбор шёл с флажком «Только анализ, без сборки пакетов». Снимите флажок и разберите заново — пакеты соберутся, и архив станет доступен'
+        : 'ZIP недоступен: в разборе нет пакетов, собирать архив не из чего (см. «Проблемы»)';
     box.append(
-      h('a', { class: 'btn btn-primary btn-sm pr-zip', href: '#', onclick: (e) => { if (e.currentTarget.getAttribute('href') === '#') { e.preventDefault(); ensureTicket().then(() => { if (S.ticketZip) location.href = S.ticketZip; }).catch((err) => showError(err.message)); } } }, 'Скачать всё (ZIP)'),
+      h('a', {
+        class: `btn ${noPackages ? 'btn-quiet' : 'btn-primary'} btn-sm pr-zip`,
+        href: '#',
+        'aria-disabled': noPackages ? 'true' : null,
+        title: zipWhy || null,
+        onclick: (e) => {
+          if (noPackages) { e.preventDefault(); showError(zipWhy); return; }
+          if (e.currentTarget.getAttribute('href') !== '#') return;
+          e.preventDefault();
+          ensureTicket().then(() => {
+            if (S.ticketZip) location.href = S.ticketZip;
+            else showError('Адрес архива не пришёл с сервера — обновите страницу и попробуйте снова');
+          }).catch((err) => showError(err.message));
+        },
+      }, 'Скачать всё (ZIP)'),
       h('a', { class: 'btn btn-quiet btn-sm pr-rep', href: '#', 'data-report': '_ОТЧЁТ.csv', onclick: reportGuard }, 'Скачать CSV'),
       h('a', { class: 'btn btn-quiet btn-sm pr-rep', href: '#', 'data-report': '_ОТЧЁТ.json', onclick: reportGuard }, 'Скачать JSON'),
     );
+    if (zipWhy) box.append(h('span', { class: 'hint hint-warn' }, zipWhy));
     if (S.job.summary.grouping === 'tomes') {
       $('pr-map-links').innerHTML = '';
       $('pr-map-links').append(

@@ -496,4 +496,8 @@ test('страница print.html — отдельная вкладка: вхо�
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'print.js'), 'utf8');
   assert.match(js, /chunks\/\$\{n\}/, 'загрузка кусками');
   assert.match(js, /window\.open\(''/, 'окно пакета открывается в обработчике клика, до запроса билета');
+  // 29.10.2026: разбор «только анализ» — пакетов нет, ZIP собирать не из чего; кнопка обязана сказать это, а не молчать
+  assert.match(js, /ZIP недоступен: разбор шёл с флажком «Только анализ/, 'кнопка ZIP без пакетов объясняет причину');
+  assert.match(js, /'aria-disabled': noPackages/, 'кнопка ZIP без пакетов помечена недоступной');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'print.html'), 'utf8'), /print\.js\?v=3/, 'print.js правился — версия поднята');
 });
