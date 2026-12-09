@@ -90,7 +90,7 @@ const authLimit = rateLimit(config.rateLimitAuth, 'auth', { peerFactor: 5 });
 /** Состояние входа: нужен ли он вообще и какой сейчас режим регистрации. */
 router.get('/auth/state', (req, res) => {
   const s = users.state();
-  res.json({ requireLogin: config.requireLogin, registration: s.registration });
+  res.json({ requireLogin: config.requireLogin, registration: s.registration, pin: config.loginPin });
 });
 
 /**
@@ -106,9 +106,28 @@ router.post('/auth/enter', authLimit, express.json(), (req, res) => {
   const result = (typeof body.lastName !== 'string' || typeof body.firstName !== 'string') ? { status: 'invalid' } : users.enter({
     lastName: req.body?.lastName,
     firstName: req.body?.firstName,
+    pin: req.body?.pin,
     ip: req.ip,
     deviceId: normDeviceId(req.body?.deviceId),
   });
+  if (result.status === 'pin-required') {
+    return res.status(400).json({
+      status: 'pin-required',
+      error: 'Введите ПИН-код: от 4 до 8 цифр. При первом входе придумайте его — дальше входите с ним.',
+    });
+  }
+  if (result.status === 'pin-wrong') {
+    return res.status(401).json({
+      status: 'pin-wrong',
+      error: 'ПИН-код не подошёл. Проверьте цифры; если забыли — попросите владельца платформы сбросить его.',
+    });
+  }
+  if (result.status === 'locked') {
+    return res.status(429).json({
+      status: 'locked',
+      error: 'Слишком много неверных попыток. Вход в эту запись закрыт на 15 минут.',
+    });
+  }
   if (result.status === 'invalid') {
     return res.status(400).json({
       status: 'invalid',
@@ -1219,13 +1238,14 @@ router.get('/sessions/:id/stages/zones/summary', sessionAuth, async (req, res, n
 
 /**
  * Кто принял решение. Подпись обязательна (ТЗ, п. 46), но заставлять клиента
- * присылать ФИО не нужно: человек уже вошёл под своим именем.
+ * присылать ФИО не нужно: человек уже вошёл под своим именем. Имя вошедшего
+ * главнее присланного: иначе решение можно подписать чужой фамилией. Поле
+ * decidedBy из запроса берётся, только когда вход выключен и человека нет.
  */
 function decisionAuthor(req) {
-  const explicit = String(req.body?.decidedBy || '').trim();
-  if (explicit) return explicit;
   const u = req.user;
-  return u ? `${u.lastName} ${u.firstName}`.trim() : '';
+  const own = u ? `${u.lastName || ''} ${u.firstName || ''}`.trim() : '';
+  return own || String(req.body?.decidedBy || '').trim();
 }
 
 /** Ссылки события «Решение по мероприятию»: мероприятие, задетый объект, вариант; причина — человек. */

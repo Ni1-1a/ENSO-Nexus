@@ -37,7 +37,7 @@ test('папка данных 700, база и файл людей 600', async (
   assert.strictEqual(mode(path.join(process.env.DATA_DIR, 'app.db')), 0o600);
   const res = await fetch(`${base}/api/auth/enter`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Правов', firstName: 'Файл' }),
+    body: JSON.stringify({ lastName: 'Правов', firstName: 'Файл', pin: '2468' }),
   });
   assert.strictEqual(res.status, 200);
   assert.strictEqual(mode(process.env.USERS_FILE), 0o600, 'users.json после записи');

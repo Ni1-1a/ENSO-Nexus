@@ -52,7 +52,7 @@ S+U — `404 { error: "Проект не найден" }` всем, включа
 | Метод | Путь | Смысл | Заголовок |
 |---|---|---|---|
 | GET | `/api/auth/state` | `{ requireLogin, registration }` — нужен ли вход и какой режим | — |
-| POST | `/api/auth/enter` | `{ lastName, firstName, deviceId? }` → `{ status: "active", token, user }`, либо `{ status: "pending", message }`, либо `400 { status: "invalid", error }` (в том числе когда фамилия или имя — не строка). Ответ одинаков для нового и известного имени. Лимит попыток — `RATE_LIMIT_AUTH` | — |
+| POST | `/api/auth/enter` | `{ lastName, firstName, pin, deviceId? }` → `{ status: "active", token, user }`, либо `{ status: "pending", message }`, либо `400 { status: "invalid", error }` (в том числе когда фамилия или имя — не строка). ПИН-код — строка из 4–8 цифр: при первом входе запоминается, дальше сверяется; без него или с негодным — `400 { status: "pin-required" }` (одинаково для нового и известного имени), неверный — `401 { status: "pin-wrong" }`, после пяти неверных подряд — `429 { status: "locked" }` на 15 минут. Сброс — стереть `pinHash` у человека в `users.json`. `LOGIN_PIN=0` возвращает вход по одному имени (только отладка). Лимит попыток — `RATE_LIMIT_AUTH` | — |
 | GET | `/api/auth/me` | кто вошёл: `{ status: "active" \| "pending", user }`; без токена `401 { needLogin: true }` | U (любой статус) |
 | POST | `/api/auth/logout` | отозвать токен → `{ ok }` | U |
 

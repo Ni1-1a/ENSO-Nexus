@@ -12,9 +12,15 @@
  * Файл лежит в корне проекта, а НЕ в `public/`: эта папка раздаётся статикой,
  * и список с фамилиями и адресами уехал бы в интернет одним GET.
  *
- * Вход по «Фамилия Имя» без пароля — осознанное решение владельца. Отсюда
- * обязательные компенсации, которые держит этот модуль:
- *  - существующие имена не перечисляются наружу ни одним ответом;
+ * Вход по «Фамилия Имя» и ПИН-коду (решение владельца 09.12.2026: одного
+ * имени мало — им можно было занять чужую запись, включая запись владельца).
+ * ПИН-код человек придумывает сам при первом входе; запись без ПИН-кода
+ * (заведённая раньше) получает его при ближайшем входе. Сброс — руками
+ * владельца: стереть значение `pinHash` у человека в этом файле.
+ * Компенсации, которые держит этот модуль:
+ *  - ПИН-код в файле хранится только хэшем (scrypt с солью);
+ *  - пять неверных попыток подряд закрывают вход в запись на 15 минут;
+ *  - без ПИН-кода ответ одинаков для нового и существующего имени;
  *  - токен в файле хранится только хэшем: утечка файла не даёт войти;
  *  - у человека хранятся ПОСЛЕДНИЕ адреса, а не вся история посещений;
  *  - число записей ограничено, иначе свободная регистрация раздувает файл.
@@ -110,6 +116,8 @@ function normalizeStore(raw) {
         lastIps: Array.isArray(u.lastIps) ? u.lastIps.map(String).slice(-MAX_IPS_PER_USER) : [],
         devices: Array.isArray(u.devices) ? u.devices.map(String).slice(-MAX_IPS_PER_USER) : [],
         tokenHash: String(u.tokenHash || ''),
+        // пустая строка — ПИН-код ещё не задан или сброшен владельцем
+        pinHash: String(u.pinHash || ''),
       })).filter((u) => u.lastName && u.firstName);
     }
   }
@@ -297,6 +305,24 @@ function touch(userId, { ip = '', deviceId = '' } = {}) {
   });
 }
 
+/* ---------------- ПИН-код ---------------- */
+
+const PIN_RE = /^\d{4,8}$/;
+const PIN_MAX_FAILS = 5;
+const PIN_LOCK_MS = 15 * 60 * 1000;
+/** Неверные попытки по записям: в памяти, перезапуск сервера их обнуляет. */
+const pinFails = new Map();
+
+function hashPin(pin, salt = crypto.randomBytes(16).toString('hex')) {
+  return `scrypt$${salt}$${crypto.scryptSync(String(pin), salt, 32).toString('hex')}`;
+}
+
+function pinMatches(stored, pin) {
+  const [kind, salt, hash] = String(stored || '').split('$');
+  if (kind !== 'scrypt' || !salt || !/^[0-9a-f]{64}$/.test(hash || '')) return false;
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), crypto.scryptSync(String(pin), salt, 32));
+}
+
 /**
  * Вход или регистрация — одной дверью.
  *
@@ -304,11 +330,33 @@ function touch(userId, { ip = '', deviceId = '' } = {}) {
  * одобрен»: иначе форма входа превращается в проверялку, кто зарегистрирован
  * на платформе. Наружу уходит либо токен, либо «ждите одобрения».
  *
- * @returns {{status:'active'|'pending'|'invalid', token?:string, user?:object}}
+ * С ПИН-кодом (config.loginPin): без него или с негодным — `pin-required` ещё
+ * до поиска имени; у записи с ПИН-кодом неверный — `pin-wrong`, после пяти
+ * подряд — `locked`. Новая запись и запись без ПИН-кода запоминают присланный.
+ *
+ * @returns {{status:'active'|'pending'|'invalid'|'pin-required'|'pin-wrong'|'locked', token?:string, user?:object}}
  */
-function enter({ lastName, firstName, ip = '', deviceId = '' }) {
+function enter({ lastName, firstName, pin = '', ip = '', deviceId = '' }) {
   const names = validNames(lastName, firstName);
   if (!names) return { status: 'invalid' };
+  const withPin = config.loginPin;
+  if (withPin && (typeof pin !== 'string' || !PIN_RE.test(pin))) return { status: 'pin-required' };
+
+  if (withPin) {
+    // проверка ДО записи в файл: неверная попытка не должна трогать список людей
+    const known = find(names.lastName, names.firstName);
+    if (known && known.pinHash) {
+      const fails = pinFails.get(known.id) || { count: 0, until: 0 };
+      if (fails.until > Date.now()) return { status: 'locked' };
+      if (!pinMatches(known.pinHash, pin)) {
+        fails.count += 1;
+        if (fails.count >= PIN_MAX_FAILS) { fails.until = Date.now() + PIN_LOCK_MS; fails.count = 0; }
+        pinFails.set(known.id, fails);
+        return { status: fails.until > Date.now() ? 'locked' : 'pin-wrong' };
+      }
+      pinFails.delete(known.id);
+    }
+  }
 
   return mutate((store) => {
     let user = store.users.find(
@@ -332,9 +380,12 @@ function enter({ lastName, firstName, ip = '', deviceId = '' }) {
         lastIps: [],
         devices: [],
         tokenHash: '',
+        pinHash: '',
       };
       store.users.push(user);
     }
+    // первый вход с ПИН-кодом (новая запись, прежняя без него или сброшенная владельцем)
+    if (withPin && !user.pinHash) user.pinHash = hashPin(pin);
 
     user.lastSeenAt = new Date().toISOString();
     const addr = cleanIp(ip);

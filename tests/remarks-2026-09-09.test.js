@@ -195,7 +195,7 @@ const auth = (s) => ({ Authorization: `Bearer ${s.token}`, ...asUser() });
 async function login() {
   const { body } = await api('/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Тестов', firstName: 'Пробный' }),
+    body: JSON.stringify({ lastName: 'Тестов', firstName: 'Пробный', pin: '2468' }),
   });
   return body.token || '';
 }

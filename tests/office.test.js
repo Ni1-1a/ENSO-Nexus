@@ -43,7 +43,7 @@ const api = async (p, opts = {}) => {
 async function login(lastName = 'Офисный', firstName = 'Гид') {
   const { body } = await api('/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName, firstName }),
+    body: JSON.stringify({ lastName, firstName, pin: '2468' }),
   });
   return body.token || '';
 }
@@ -116,6 +116,43 @@ test('офис: чужой проект гостю — 404, свой вошед�
   for (const m of ['tz', 'site', 'doc', 'normo', 'gge', 'akty']) {
     assert.ok(own.body.modules[m] && typeof own.body.modules[m].line === 'string', `нет сводки модуля ${m}`);
   }
+});
+
+test('офис: гость не видит расхода и счетов, вошедший без допуска — только свой расход', async () => {
+  const guest = await api('/api/office/scene');
+  assert.equal(guest.status, 200);
+  assert.equal(guest.body.stats, null, 'гостю ушёл расход платформы');
+  assert.deepEqual(guest.body.balances, [], 'гостю ушли остатки на счетах');
+
+  const token = await login('Рядовой', 'Сотрудник');
+  const member = await api('/api/office/scene', { headers: { 'X-User-Token': token } });
+  assert.equal(member.status, 200);
+  assert.ok(member.body.stats && typeof member.body.stats.requests === 'number', 'вошедший не получил свой расход');
+  assert.deepEqual(member.body.balances, [], 'счета ушли человеку без допуска к общей статистике');
+});
+
+test('офис: журнал и переписка чужого проекта — 404 и гостю, и постороннему', async () => {
+  const owner = await login('Хозяин', 'Проекта');
+  const created = await api('/api/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-User-Token': owner },
+    body: JSON.stringify({ name: 'Закрытый' }),
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const id = created.body.project.id;
+  const stranger = await login('Посторонний', 'Гость');
+
+  for (const headers of [{}, { 'X-User-Token': stranger }]) {
+    const card = await api(`/api/office/agent/site?project=${id}`, { headers });
+    assert.equal(card.status, 404, 'карточка агента открыла чужой проект');
+    const history = await api(`/api/office/chat?kind=concierge&project=${id}`, { headers });
+    assert.equal(history.status, 404, 'переписка чужого проекта прочитана');
+  }
+
+  const own = { 'X-User-Token': owner };
+  assert.equal((await api(`/api/office/agent/site?project=${id}`, { headers: own })).status, 200);
+  assert.equal((await api(`/api/office/chat?kind=concierge&project=${id}`, { headers: own })).status, 200);
+  assert.equal((await api('/api/office/chat?kind=concierge&project=нет-такого')).status, 404);
 });
 
 test('офис: карточка агента отдаёт промты роли, неизвестный агент — 404', async () => {

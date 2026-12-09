@@ -147,7 +147,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function login(lastName, firstName) {
   const { body } = await api('/api/auth/enter', {
-    method: 'POST', headers: J(), body: JSON.stringify({ lastName, firstName }),
+    method: 'POST', headers: J(), body: JSON.stringify({ lastName, firstName, pin: '2468' }),
   });
   return body.token || '';
 }

@@ -181,7 +181,7 @@ test('акты: без входа доступа нет, полный цикл �
 
   const enter = await fetch(`${base}/api/auth/enter`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'ПТО', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'ПТО', firstName: 'Тест', pin: '2468' }),
   });
   const token = (await enter.json()).token;
 

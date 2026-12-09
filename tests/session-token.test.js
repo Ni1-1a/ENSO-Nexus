@@ -39,7 +39,7 @@ const api = async (p, opts = {}) => {
   return { status: res.status, body };
 };
 async function login(lastName, firstName) {
-  const { body } = await api('/api/auth/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastName, firstName }) });
+  const { body } = await api('/api/auth/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastName, firstName, pin: '2468' }) });
   return body.token;
 }
 const json = (obj, token) => ({ headers: { 'Content-Type': 'application/json', 'X-User-Token': token }, body: JSON.stringify(obj) });

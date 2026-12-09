@@ -93,7 +93,7 @@ let adapter, users, cloudAccess, providers, db, now;
 
 /** Человек в users.json с нужным флагом; возвращает его id. */
 function makeUser(lastName, firstName, cloudAi) {
-  const res = users.enter({ lastName, firstName });
+  const res = users.enter({ lastName, firstName, pin: '2468' });
   assert.strictEqual(res.status, 'active', 'человек должен войти свободной регистрацией');
   const store = JSON.parse(fs.readFileSync(process.env.USERS_FILE, 'utf8'));
   const rec = store.users.find((u) => u.id === res.user.id);

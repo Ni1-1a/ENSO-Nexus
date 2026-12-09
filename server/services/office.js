@@ -240,8 +240,8 @@ function sessionDocs(sessionId) {
 }
 
 async function sceneData({ projectId = '', user = null, host = '' }) {
-  // Без проекта зал живёт тоже: лобби, фишки и общие цифры платформы. Так
-  // гость без входа видит витрину, не получая ни байта чужих проектных данных.
+  // Без проекта зал живёт тоже: лобби и фишки. Так гость без входа видит
+  // витрину, не получая ни байта чужих проектных данных и денежных цифр.
   let project = null;
   let summary = null;
   let session = null;
@@ -263,9 +263,15 @@ async function sceneData({ projectId = '', user = null, host = '' }) {
     geometry = tableGeometry(session.id);
   }
 
+  // Деньги — не витрина: расход и счета подчиняются тому же правилу, что и
+  // страница «Статистика» (routes/api.js, statsScope). Гость не видит ничего,
+  // вошедший — свой расход, допущенный к общей статистике — всю платформу.
+  const seesAll = !config.requireLogin || require('./users').canSeeAllStats(user);
+  const statsUserId = seesAll ? '' : ((user && user.approved && user.id) || null);
+
   let stats = null;
-  try {
-    const o = require('./stats').overview({ userId: '', days: 30 });
+  if (statsUserId !== null) try {
+    const o = require('./stats').overview({ userId: statsUserId, days: 30 });
     stats = {
       days: 30,
       requests: o.totals.requests || 0,
@@ -277,8 +283,8 @@ async function sceneData({ projectId = '', user = null, host = '' }) {
   } catch { stats = null; }
 
   let balances = [];
-  try {
-    balances = (await require('./balance').forProviders(30)).map((x) => ({
+  if (seesAll) try {
+    balances =(await require('./balance').forProviders(30)).map((x) => ({
       id: x.id,
       label: x.label,
       availableUsd: (x.balance && x.balance.availableUsd !== undefined) ? x.balance.availableUsd : null,
@@ -302,6 +308,13 @@ async function sceneData({ projectId = '', user = null, host = '' }) {
   };
 }
 
+/** Проект, который этому человеку можно видеть; иначе 404 (CD-13). */
+function visibleProject(projectId, user) {
+  const project = projects.byId(projectId);
+  if (!project || !projects.canSee(project, user)) { const e = new Error('Проект не найден'); e.status = 404; throw e; }
+  return project;
+}
+
 /* ---------------- карточка агента ---------------- */
 
 function agentCard({ module, projectId, user = null }) {
@@ -316,6 +329,7 @@ function agentCard({ module, projectId, user = null }) {
     } catch { /* промт мог переехать — карточка не падает */ }
   }
   let journal = [];
+  if (projectId) visibleProject(projectId, user);   // чужой или удалённый проект — 404, а не чужой журнал
   if (module === 'site' && projectId) {
     const session = latestSiteSession(projectId);
     if (session) journal = journalTail(session.id, 40);
@@ -327,8 +341,10 @@ function agentCard({ module, projectId, user = null }) {
 
 const CHAT_KINDS = /^(concierge|agent:(tz|site|doc|normo|gge|akty)|feature:(cube|chess|go|tea|drafting|model|level))$/;
 
-function chatHistory({ kind, projectId = '', limit = 50 }) {
+function chatHistory({ kind, projectId = '', limit = 50, user = null, checked = false }) {
   if (!CHAT_KINDS.test(kind)) { const e = new Error('Неизвестный собеседник'); e.status = 400; throw e; }
+  // переписка проекта — данные проекта: чужому её не читать
+  if (projectId && !checked) visibleProject(projectId, user);
   return odb().prepare('SELECT role, content, provider, model, created_at FROM office_messages WHERE kind = ? AND project_id = ? ORDER BY created_at DESC LIMIT ?')
     .all(kind, projectId, limit)
     .map((m) => ({ role: m.role, content: m.content, provider: m.provider, model: m.model, at: m.created_at }))
@@ -436,7 +452,7 @@ async function chat({ kind, projectId = '', message, user = null, host = '', pro
     system = prompts.load('office-feature', { topic: TOPICS[kind.slice(8)] || kind.slice(8) });
   }
 
-  const history = chatHistory({ kind, projectId, limit: 12 })
+  const history = chatHistory({ kind, projectId, limit: 12, checked: true })
     .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }));
 
   const route = await pickRoute({ user, host, provider, model });

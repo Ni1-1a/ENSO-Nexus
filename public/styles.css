@@ -1411,10 +1411,15 @@ body.modal-open { overflow: hidden; }
    и opacity — всё остальное дёргает вёрстку. */
 .auth {
   position: fixed; inset: 0; z-index: 200;
-  display: grid; place-items: center; padding: 24px;
+  display: grid; justify-items: center; padding: 24px;
+  /* низкий экран (телефон в альбомной): лист выше окна — экран прокручивается,
+     а margin: auto у листа центрирует его, не срезая верх */
+  overflow-y: auto;
   background: var(--bg); background-image: var(--bg-gradient);
 }
 .auth[hidden] { display: none; }
+.auth > .auth-sheet { margin: auto; }
+.auth-field-note { font-size: var(--fs-12); color: var(--text-3); }
 
 .auth-sheet {
   position: relative;

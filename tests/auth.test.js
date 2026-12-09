@@ -33,9 +33,58 @@ const json = async (p, opts = {}) => {
   try { body = await res.json(); } catch { body = null; }
   return { status: res.status, body };
 };
-const enter = (lastName, firstName) => json('/api/auth/enter', {
+const enter = (lastName, firstName, pin = '2468') => json('/api/auth/enter', {
   method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ lastName, firstName }),
+  body: JSON.stringify(pin === undefined ? { lastName, firstName } : { lastName, firstName, pin }),
+});
+
+/* ================= ПИН-код (решение владельца 09.12.2026) ================= */
+
+test('ПИН-код: без него и с негодным не впускают и записи не заводят', async () => {
+  for (const pin of [null, '', '123', '123456789', '12a4', 1234, ['1234']]) {
+    const { status, body } = await enter('Безпинов', 'Иван', pin);
+    assert.strictEqual(status, 400, `ПИН-код ${JSON.stringify(pin)} принят`);
+    assert.strictEqual(body.status, 'pin-required');
+    assert.ok(!body.token);
+  }
+  assert.strictEqual(users.find('Безпинов', 'Иван'), null, 'запись завелась без ПИН-кода');
+});
+
+test('ПИН-код: чужим именем с другим ПИН-кодом запись не занять, токен хозяина жив', async () => {
+  const own = await enter('Хозяинов', 'Пётр', '1357');
+  assert.strictEqual(own.body.status, 'active');
+  const thief = await enter('Хозяинов', 'Пётр', '0000');
+  assert.strictEqual(thief.status, 401);
+  assert.strictEqual(thief.body.status, 'pin-wrong');
+  assert.ok(!thief.body.token);
+  const me = await json('/api/auth/me', { headers: { 'X-User-Token': own.body.token } });
+  assert.strictEqual(me.status, 200, 'неверная попытка погасила токен хозяина');
+  // в файле — только хэш с солью
+  const raw = fs.readFileSync(process.env.USERS_FILE, 'utf8');
+  const stored = JSON.parse(raw).users.find((x) => x.lastName === 'Хозяинов');
+  assert.match(stored.pinHash, /^scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+  assert.ok(!raw.includes('"1357"'));
+  assert.strictEqual((await enter('хозяинов', 'ПЁТР', '1357')).body.status, 'active');
+});
+
+test('ПИН-код: пять неверных попыток закрывают вход, верный ПИН-код тоже ждёт', async () => {
+  await enter('Запертов', 'Иван', '4321');
+  for (let i = 0; i < 4; i++) assert.strictEqual((await enter('Запертов', 'Иван', '0000')).body.status, 'pin-wrong');
+  const fifth = await enter('Запертов', 'Иван', '0000');
+  assert.strictEqual(fifth.status, 429);
+  assert.strictEqual(fifth.body.status, 'locked');
+  assert.strictEqual((await enter('Запертов', 'Иван', '4321')).body.status, 'locked');
+});
+
+test('ПИН-код: запись без него (прежняя или сброшенная владельцем) запоминает новый', async () => {
+  await enter('Сбросов', 'Иван', '1111');
+  const store = JSON.parse(fs.readFileSync(process.env.USERS_FILE, 'utf8'));
+  store.users.find((x) => x.lastName === 'Сбросов').pinHash = '';   // сброс — ручная правка файла
+  await new Promise((r) => setTimeout(r, 20));
+  fs.writeFileSync(process.env.USERS_FILE, JSON.stringify(store, null, 2));
+  assert.strictEqual((await enter('Сбросов', 'Иван', '2222')).body.status, 'active');
+  assert.strictEqual((await enter('Сбросов', 'Иван', '1111')).body.status, 'pin-wrong');
+  assert.strictEqual((await json('/api/auth/state')).body.pin, true);
 });
 
 function setMode(mode) {

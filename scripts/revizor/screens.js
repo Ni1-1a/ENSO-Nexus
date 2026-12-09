@@ -65,7 +65,7 @@ async function startServer() {
 }
 
 async function login(base) {
-  const r = await fetch(`${base}/api/auth/enter`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastName: 'Ревизор', firstName: 'Снимки' }) });
+  const r = await fetch(`${base}/api/auth/enter`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastName: 'Ревизор', firstName: 'Снимки', pin: '2468' }) });
   const b = await r.json();
   if (!b.token) throw new Error(`вход не удался: ${JSON.stringify(b).slice(0, 200)}`);
   return { token: b.token, user: b.user || null };

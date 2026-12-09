@@ -44,7 +44,7 @@ let userToken = '';
 async function login(lastName = 'Тестов', firstName = 'Пробный') {
   const { body } = await api('/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName, firstName }),
+    body: JSON.stringify({ lastName, firstName, pin: '2468' }),
   });
   return body.token || '';
 }

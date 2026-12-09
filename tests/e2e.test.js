@@ -48,7 +48,7 @@ test('e2e smoke: page → session → upload → comment → process → Q&A →
   // 3. вход на платформу и создание проекта
   const entered = await (await fetch(base + '/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Тестов', firstName: 'Пробный' }),
+    body: JSON.stringify({ lastName: 'Тестов', firstName: 'Пробный', pin: '2468' }),
   })).json();
   assert.strictEqual(entered.status, 'active', 'свободная регистрация впускает сразу');
   const U = { 'X-User-Token': entered.token };

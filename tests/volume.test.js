@@ -261,7 +261,7 @@ const api = async (p, opts = {}) => {
 };
 const J = (h) => ({ 'Content-Type': 'application/json', ...h });
 async function login(lastName = 'Объёмов', firstName = 'Тест') {
-  const { body } = await api('/api/auth/enter', { method: 'POST', headers: J({}), body: JSON.stringify({ lastName, firstName }) });
+  const { body } = await api('/api/auth/enter', { method: 'POST', headers: J({}), body: JSON.stringify({ lastName, firstName, pin: '2468' }) });
   return body.token || '';
 }
 const asUser = (t = userToken) => (t ? { 'X-User-Token': t } : {});

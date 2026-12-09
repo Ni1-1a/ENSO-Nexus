@@ -312,6 +312,9 @@ const config = {
   usersFile: process.env.USERS_FILE || path.join(__dirname, '..', 'users.json'),
   // Вход можно выключить на время отладки: REQUIRE_LOGIN=0
   requireLogin: process.env.REQUIRE_LOGIN !== '0',
+  // ПИН-код при входе (4–8 цифр, задаётся при первом входе). LOGIN_PIN=0 —
+  // прежний вход по одному имени: только для отладки, им занимается чужая запись.
+  loginPin: process.env.LOGIN_PIN !== '0',
   /**
    * Облачные модели — только людям с `"cloudAi": true` в `users.json`.
    *

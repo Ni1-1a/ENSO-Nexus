@@ -1,13 +1,15 @@
 'use strict';
 /**
- * Вход на платформу по «Фамилия Имя».
+ * Вход на платформу по «Фамилия Имя» и ПИН-коду.
  *
- * Пароля нет — это решение владельца. Отсюда поведение экрана: список людей
- * не показывается и не подсказывается, ответ сервера одинаков для нового и
- * существующего имени, а частота попыток ограничена на сервере.
+ * ПИН-код (4–8 цифр) человек придумывает при первом входе и дальше вводит
+ * его же; сбрасывает его владелец платформы. Список людей не показывается и
+ * не подсказывается, частота попыток ограничена на сервере. Поле ПИН-кода
+ * дорисовывается здесь, а не в разметке: форма входа повторена на девяти
+ * страницах, и сервер может работать без ПИН-кода (LOGIN_PIN=0).
  *
  * Состояние экрана — одно: атрибут `data-state` на контейнере.
- *   enter   — Фамилия и Имя, кнопка «Войти на платформу»
+ *   enter   — Фамилия, Имя и ПИН-код, кнопка «Войти на платформу»
  *   pending — заявка отправлена, ждём одобрения владельца
  *   fail    — сервер недоступен
  */
@@ -31,7 +33,32 @@
     return d;
   }
 
-  const state = { user: null, token: '', mode: 'free', requireLogin: true };
+  const state = { user: null, token: '', mode: 'free', requireLogin: true, pin: false };
+
+  /** Поле ПИН-кода — после «Имя»; создаётся один раз, когда сервер его требует. */
+  function ensurePinField() {
+    if (el('auth-pin')) return;
+    const label = document.createElement('label');
+    label.className = 'auth-field';
+    const caption = document.createElement('span');
+    caption.textContent = 'ПИН-код';
+    const input = document.createElement('input');
+    input.id = 'auth-pin';
+    input.type = 'password';
+    input.name = 'pin';
+    input.inputMode = 'numeric';
+    input.maxLength = 8;
+    input.autocomplete = 'off';
+    input.required = true;
+    input.setAttribute('aria-describedby', 'auth-pin-note');
+    const note = document.createElement('small');
+    note.id = 'auth-pin-note';
+    note.className = 'auth-field-note';
+    note.textContent = 'От 4 до 8 цифр. При первом входе придумайте его.';
+    label.append(caption, input, note);
+    el('auth-first').closest('label').after(label);
+    input.addEventListener('input', () => showError(''));
+  }
 
   function stored() {
     try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
@@ -115,9 +142,13 @@
       if (!res.ok) return { requireLogin: false, legacy: true };
       const data = await res.json();
       state.mode = data.registration || 'free';
+      state.pin = data.pin === true;
+      if (state.pin) ensurePinField();
       el('auth-mode-note').textContent = state.mode === 'approval'
         ? 'Регистрация по одобрению: новое имя попадёт в заявки, доступ откроет владелец платформы.'
-        : 'Регистрация свободная: впервые введённые фамилия и имя сразу становятся вашим входом.';
+        : (data.pin === true
+          ? 'Регистрация свободная: впервые введённые фамилия, имя и ПИН-код сразу становятся вашим входом.'
+          : 'Регистрация свободная: впервые введённые фамилия и имя сразу становятся вашим входом.');
       return data;
     } catch {
       return null;
@@ -133,11 +164,23 @@
       (lastName ? el('auth-first') : el('auth-last')).focus();
       return;
     }
+    const pin = state.pin && el('auth-pin') ? el('auth-pin').value.trim() : '';
+    if (state.pin && !/^\d{4,8}$/.test(pin)) {
+      showError('Введите ПИН-код: от 4 до 8 цифр. При первом входе придумайте его.');
+      el('auth-pin').focus();
+      return;
+    }
     showError('');
     setBusy(true);
     try {
       const deviceId = ensureDeviceId();
-      const { status, data } = await post('/auth/enter', { lastName, firstName, deviceId });
+      const { status, data } = await post('/auth/enter', state.pin ? { lastName, firstName, pin, deviceId } : { lastName, firstName, deviceId });
+      if (data.status === 'pin-wrong' || data.status === 'locked') {
+        showError(data.error);
+        el('auth-pin').value = '';
+        el('auth-pin').focus();
+        return;
+      }
       if (data.status === 'active') {
         remember(data.token, data.user);
         await leaveToApp();

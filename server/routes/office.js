@@ -42,7 +42,7 @@ router.get('/agent/:module', optionalUser, (req, res, next) => {
 router.get('/chat', optionalUser, (req, res, next) => {
   try {
     const kind = String(req.query.kind || 'concierge');
-    res.json({ ok: true, messages: office.chatHistory({ kind, projectId: String(req.query.project || '') }) });
+    res.json({ ok: true, messages: office.chatHistory({ kind, projectId: String(req.query.project || ''), user: req.user || null }) });
   } catch (err) { next(err); }
 });
 

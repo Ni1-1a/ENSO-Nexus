@@ -102,7 +102,7 @@ test('ггэ: полный check через HTTP — сводка, реквиз�
 
   const enter = await fetch(`${base}/api/auth/enter`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'ГИП', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'ГИП', firstName: 'Тест', pin: '2468' }),
   });
   const token = (await enter.json()).token;
 
@@ -130,7 +130,7 @@ test('ггэ: полный check через HTTP — сводка, реквиз�
 test('ггэ: fields — только объект «реквизит → значение»: массив, null и строка отвергаются 400', async () => {
   const enter = await fetch(`${base}/api/auth/enter`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'ГИП', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'ГИП', firstName: 'Тест', pin: '2468' }),
   });
   const token = (await enter.json()).token;
   for (const fields of ['[1,2]', 'null', '"строка"', '42']) {

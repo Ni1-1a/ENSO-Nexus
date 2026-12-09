@@ -64,7 +64,7 @@ let adapter, users, cloudAccess, providers, config, db, now;
 
 /** Человек в users.json с нужными флагами; возвращает его запись. */
 function makeUser(lastName, firstName, flags) {
-  const res = users.enter({ lastName, firstName });
+  const res = users.enter({ lastName, firstName, pin: '2468' });
   assert.strictEqual(res.status, 'active');
   const store = JSON.parse(fs.readFileSync(process.env.USERS_FILE, 'utf8'));
   const rec = store.users.find((u) => u.id === res.user.id);

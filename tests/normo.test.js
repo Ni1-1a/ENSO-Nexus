@@ -73,7 +73,7 @@ async function login() {
   const { body } = await api('/api/auth/enter', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Нормоконтролёров', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'Нормоконтролёров', firstName: 'Тест', pin: '2468' }),
   });
   return body.token || '';
 }

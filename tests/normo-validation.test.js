@@ -75,7 +75,7 @@ async function login() {
   const { body } = await api('/api/auth/enter', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Нормоконтролёров', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'Нормоконтролёров', firstName: 'Тест', pin: '2468' }),
   });
   return body.token || '';
 }
@@ -327,7 +327,7 @@ test('комплект чужого проекта платформы не от�
   // второй человек
   const other = (await api('/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Чужаков', firstName: 'Нормо' }),
+    body: JSON.stringify({ lastName: 'Чужаков', firstName: 'Нормо', pin: '2468' }),
   })).body.token;
   const asOther = { 'X-User-Token': other };
   assert.strictEqual((await api(`/api/normo/projects/${np.id}`, { headers: asOther })).status, 404);
@@ -351,7 +351,7 @@ test('«Ранние работы»: чужой комплект читаетс�
   if (!available) return t.skip(unavailableReason);
   const other = (await api('/api/auth/enter', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Чужаков', firstName: 'Нормо' }),
+    body: JSON.stringify({ lastName: 'Чужаков', firstName: 'Нормо', pin: '2468' }),
   })).body.token;
   const asOther = { 'X-User-Token': other };
   const jsonOther = (obj) => ({ headers: { 'Content-Type': 'application/json', ...asOther }, body: JSON.stringify(obj) });

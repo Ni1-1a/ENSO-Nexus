@@ -29,7 +29,7 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
   const res = await fetch(`${base}/api/auth/enter`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lastName: 'Лимитов', firstName: 'Тест' }),
+    body: JSON.stringify({ lastName: 'Лимитов', firstName: 'Тест', pin: '2468' }),
   });
   token = (await res.json()).token;
 });
