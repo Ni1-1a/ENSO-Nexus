@@ -13,13 +13,13 @@ const cloudAccess = require('../ai/cloud-access');
 const { patientFetch } = require('../ai/patient-fetch');
 const prompts = require('../prompts');
 
-const AI_ERROR_LOG = path.join(__dirname, '..', '..', '..', 'logs', 'ai-errors.log');
-
-/** Каждая ошибка AI-сервера пишется с полной причиной: в консоль и в logs/ai-errors.log. */
+/** Каждая ошибка AI-сервера пишется с полной причиной: в консоль и в журнал (config.aiErrorLog, по умолчанию logs/ai-errors.log). */
 function logAiError(info) {
   console.error('[local-ai]', info.status || '', String(info.detail || info.message || '').slice(0, 500));
   try {
-    fs.appendFileSync(AI_ERROR_LOG, JSON.stringify({ at: new Date().toISOString(), ...info }) + '\n');
+    // на чистой установке папки logs/ нет — запись молча терялась
+    fs.mkdirSync(path.dirname(config.aiErrorLog), { recursive: true });
+    fs.appendFileSync(config.aiErrorLog, JSON.stringify({ at: new Date().toISOString(), ...info }) + '\n');
   } catch { /* журнал не должен ронять обработку */ }
 }
 

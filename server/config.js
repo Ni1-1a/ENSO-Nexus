@@ -1,5 +1,19 @@
 'use strict';
 const path = require('path');
+const os = require('os');
+
+/*
+ * Под `node --test` рабочие данные не трогаются никогда (CD-8). Тест, который
+ * забыл задать DATA_DIR, раньше открывал боевую data/app.db и users.json, а
+ * любой прогон дописывал logs/ai-errors.log в папке проекта. Здесь это
+ * закрыто разом: незаданные пути уходят во временную папку процесса.
+ */
+if (process.env.NODE_TEST_CONTEXT) {
+  const testRoot = path.join(os.tmpdir(), `enso-test-${process.pid}`);
+  if (!process.env.DATA_DIR) process.env.DATA_DIR = path.join(testRoot, 'data');
+  if (!process.env.USERS_FILE) process.env.USERS_FILE = path.join(testRoot, 'users.json');
+  if (!process.env.AI_ERROR_LOG) process.env.AI_ERROR_LOG = path.join(testRoot, 'logs', 'ai-errors.log');
+}
 
 function int(name, def) {
   const v = parseInt(process.env[name], 10);
@@ -31,6 +45,8 @@ const config = {
     return raw.includes(',') ? raw.split(',').map((s) => s.trim()).filter(Boolean) : raw;
   })(),
   dataDir: process.env.DATA_DIR || path.join(__dirname, '..', 'data'),
+  // Журнал ошибок моделей с полной причиной; папка создаётся при первой записи
+  aiErrorLog: process.env.AI_ERROR_LOG || path.join(__dirname, '..', 'logs', 'ai-errors.log'),
   // Постоянный архив результатов ВСЕХ прогонов всех пользователей: копии файлов
   // складываются сюда при каждом завершённом анализе и переживают удаление сессий и TTL
   archiveDir: process.env.ARCHIVE_DIR || path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'archive'),
