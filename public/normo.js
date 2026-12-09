@@ -215,13 +215,16 @@
     const line = $('nm-health');
     try {
       const data = await api('/health');
+      $('nm-new-project').disabled = false;
       const rules = data.rules || {};
       line.textContent = `База подключена · правил в каталоге: ${rules.count ?? '—'}`
         + (rules.hash ? ` · каталог ${rules.hash}` : '');
     } catch (err) {
       line.textContent = err.offline
         ? 'Сервер недоступен — попробуйте чуть позже'
-        : `Хранилище нормоконтроля недоступно: ${err.message}`;
+        : (/^База нормоконтроля недоступна/.test(err.message) ? err.message : `Хранилище нормоконтроля недоступно: ${err.message}`);
+      // без хранилища комплект не завести: кнопка не должна вести в заведомую ошибку
+      $('nm-new-project').disabled = true;
     }
   }
 

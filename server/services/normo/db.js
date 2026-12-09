@@ -31,13 +31,33 @@ function getPool() {
   return pool;
 }
 
+/**
+ * Сервер PostgreSQL не отвечает или базы нет — это состояние сервиса, а не
+ * ошибка программы: 503 с причиной и действием. Код и исходная ошибка
+ * сохраняются (по ним тесты и журнал узнают ECONNREFUSED).
+ */
+const DOWN_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET', 'EHOSTUNREACH', '57P03', '3D000']);
+function unavailable(err) {
+  const inner = (err && Array.isArray(err.errors) && err.errors[0]) || err || {};
+  const code = err.code || inner.code || '';
+  const down = DOWN_CODES.has(code) || /timeout exceeded when trying to connect|Connection terminated/i.test(String(err && err.message || ''));
+  if (!down) return err;
+  const out = new Error('База нормоконтроля недоступна: сервер PostgreSQL не отвечает. '
+    + 'Запустите его (адрес — NORMO_DATABASE_URL, по умолчанию порт 5433) и повторите.');
+  out.status = 503;
+  out.code = code;
+  out.cause = err;
+  return out;
+}
+
 async function query(text, params) {
-  return getPool().query(text, params);
+  try { return await getPool().query(text, params); } catch (err) { throw unavailable(err); }
 }
 
 /** Транзакция: fn получает клиент, ошибка откатывает. */
 async function tx(fn) {
-  const client = await getPool().connect();
+  let client;
+  try { client = await getPool().connect(); } catch (err) { throw unavailable(err); }
   try {
     await client.query('BEGIN');
     const result = await fn(client);

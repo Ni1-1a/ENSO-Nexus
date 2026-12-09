@@ -1,7 +1,8 @@
 'use strict';
 /**
  * REST проектов платформы. Монтируется в app.js под /api/projects.
- * Все маршруты — за userAuth: проект видят все вошедшие, как и модули.
+ * Все маршруты — за userAuth. Кто видит проект, решает projects.canSee
+ * (свои проекты; владельцу платформы — все); чужой проект — 404.
  */
 const express = require('express');
 const config = require('../config');
@@ -38,6 +39,8 @@ async function badAiChoice(body, req, res) {
 router.post('/', wrap(async (req, res) => {
   const { name, fullName, client, stage, note, aiProvider, aiModel } = req.body || {};
   if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ error: 'Нужно короткое имя проекта (name)' });
+  const problem = projects.fieldProblem(req.body || {});
+  if (problem) return res.status(422).json({ error: problem });
   if (await badAiChoice(req.body || {}, req, res)) return;
   const project = projects.create({ name, fullName, client, stage, note, aiProvider, aiModel, user: req.user });
   res.status(201).json({ project: (await withSummary([project], req.user))[0] });
@@ -60,6 +63,8 @@ router.patch('/:id', wrap(async (req, res) => {
   if (body.name !== undefined && (body.name === null || (typeof body.name === 'string' && !body.name.trim()))) {
     return res.status(400).json({ error: 'Название не может быть пустым' });
   }
+  const problem = projects.fieldProblem(body, project);
+  if (problem) return res.status(422).json({ error: problem });
   if (await badAiChoice(body, req, res)) return;
   res.json({ project: (await withSummary([projects.update(id, body)], req.user))[0] });
 }));

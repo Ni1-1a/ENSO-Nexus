@@ -290,7 +290,12 @@ async function reindex({ log = () => {} } = {}) {
   if (!config.kbBases.length) throw new Error('KB_DIR не задан');
   const chunks = [];
   for (const base of config.kbBases) {
-    let baseChunks = fs.existsSync(base.dir) ? loadSourceChunks(base.dir) : [];
+    // Недоступный каталог (не смонтирован диск, не скачалось облако) раньше давал
+    // ноль чанков — и следующей строкой после цикла индекс стирался целиком.
+    if (!fs.existsSync(base.dir)) {
+      throw new Error(`Каталог базы «${base.label}» недоступен: ${base.dir}. Индекс не тронут — проверьте путь и повторите.`);
+    }
+    let baseChunks = loadSourceChunks(base.dir);
     if (base.id === 'main') {
       // документы, разобранные верифицированно, в общую базу больше не кладём:
       // иначе следующая сборка вернёт в индекс те самые дубли
@@ -304,6 +309,9 @@ async function reindex({ log = () => {} } = {}) {
     chunks.push(...baseChunks);
   }
   log(`Чанков к индексации: ${chunks.length}`);
+  if (!chunks.length) {
+    throw new Error('В подключённых базах не найдено ни одного фрагмента. Индекс не тронут — проверьте содержимое каталогов KB_DIR.');
+  }
   db.exec('DELETE FROM kb_chunks');
   invalidateStatus();
   const insert = db.prepare('INSERT INTO kb_chunks (doc, clause, text, priority, embedding, kb) VALUES (?,?,?,?,?,?)');

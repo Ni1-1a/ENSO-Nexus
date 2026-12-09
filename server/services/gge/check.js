@@ -28,10 +28,38 @@ const TEXT_PER_PAGE_MIN = 120;
 
 /* ---------------- 1. имена и размеры по 783/пр ---------------- */
 
+/**
+ * Содержимое против расширения: по первым байтам. Имя «Раздел ПД 1.docx» у
+ * текстового или исполняемого файла раньше проходило проверку как годное.
+ * Проверяются только форматы с известной сигнатурой; прочие не судим.
+ */
+const SIGNATURES = {
+  '.pdf': [[0x25, 0x50, 0x44, 0x46]],                                   // %PDF
+  '.docx': [[0x50, 0x4B, 0x03, 0x04]], '.xlsx': [[0x50, 0x4B, 0x03, 0x04]],
+  '.odt': [[0x50, 0x4B, 0x03, 0x04]], '.ods': [[0x50, 0x4B, 0x03, 0x04]], '.zip': [[0x50, 0x4B, 0x03, 0x04]],
+  '.doc': [[0xD0, 0xCF, 0x11, 0xE0]], '.xls': [[0xD0, 0xCF, 0x11, 0xE0]],
+  '.jpg': [[0xFF, 0xD8, 0xFF]], '.jpeg': [[0xFF, 0xD8, 0xFF]], '.png': [[0x89, 0x50, 0x4E, 0x47]],
+};
+const startsWith = (buf, sig) => buf.length >= sig.length && sig.every((b, i) => buf[i] === b);
+
+function contentProblem(f) {
+  const buf = f.buffer;
+  if (!Buffer.isBuffer(buf) || !buf.length) return '';
+  if (startsWith(buf, [0x4D, 0x5A])) return 'это исполняемый файл Windows — в комплект он не входит';
+  const ext = path.extname(String(f.name || '')).toLowerCase();
+  const expected = SIGNATURES[ext];
+  if (expected && !expected.some((sig) => startsWith(buf, sig))) {
+    return `содержимое не соответствует расширению ${ext} — файл повреждён или переименован`;
+  }
+  return '';
+}
+
 function checkFilenames(files) {
   const rows = [];
   for (const f of files) {
     const problems = [];
+    const content = contentProblem(f);
+    if (content) problems.push(content);
     if (f.size > 80 * MB) problems.push(`размер ${(f.size / MB).toFixed(1)} МБ превышает 80 МБ (783/пр п. 5)`);
     if (!/раздел\s+ПД|подраздел\s+ПД/iu.test(f.name)) {
       problems.push('в названии нет слов «Раздел ПД N» / «подраздел ПД N» (783/пр п. 4)');

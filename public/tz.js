@@ -156,39 +156,6 @@
     }
   }
 
-  /** Пикер модели — как на «Этапе 1»: список провайдеров с сервера, у недоступных причина. */
-  function fillProviderSelect(provSel, modelSel, chosenProvider, chosenModel, noteEl) {
-    provSel.innerHTML = '';
-    provSel.append(h('option', { value: '' }, '— выберите нейросеть —'));
-    for (const p of state.providers) {
-      provSel.append(h('option', {
-        value: p.id,
-        disabled: p.available === false || null,
-        selected: p.id === chosenProvider || null,
-      }, p.available === false ? `${p.label} — ${p.note || 'недоступно'}` : p.label));
-    }
-    const fillModels = () => {
-      const p = state.providers.find((x) => x.id === provSel.value) || null;
-      modelSel.innerHTML = '';
-      const models = (p && p.models) || [];
-      if (!models.length) {
-        modelSel.append(h('option', { value: '' }, p ? 'модель по умолчанию' : '—'));
-      } else {
-        for (const m of models) {
-          modelSel.append(h('option', { value: m, selected: m === chosenModel || null }, m));
-        }
-      }
-      if (noteEl) {
-        const info = p && p.modelsInfo && p.modelsInfo.find((x) => x.id === modelSel.value);
-        noteEl.hidden = !(info && info.note);
-        noteEl.textContent = (info && info.note) || '';
-      }
-    };
-    provSel.onchange = fillModels;
-    if (noteEl) modelSel.onchange = fillModels;
-    fillModels();
-  }
-
   /* ---------------- маршрутизация ---------------- */
 
   function parseHash() {
@@ -850,9 +817,18 @@
 
     // исправленное ТЗ: скачать, записать редакцию в задание, проверить заново
     const revNote = () => $('r-revision-note');
-    $('r-download-tz').addEventListener('click', () => {
+    $('r-download-tz').addEventListener('click', async () => {
       if (!state.run) return;
-      window.location.href = `/api/tz/runs/${state.run.id}/revision.docx`;
+      // переход по ссылке уходил без токена входа, и сервер отвечал 401 вместо файла
+      const btn = $('r-download-tz');
+      btn.disabled = true;
+      try {
+        await apiBlob(`/runs/${state.run.id}/revision.docx`, 'ТЗ с правками.docx');
+      } catch (err) {
+        toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
     });
     $('r-apply-revision').addEventListener('click', async () => {
       if (!state.run) return;

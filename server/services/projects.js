@@ -266,6 +266,29 @@ const COLUMN = {
   aiProvider: 'ai_provider', aiModel: 'ai_model',
 };
 
+/** Стадии проекта — тот же список, что в форме (public/hub.js). */
+const STAGES = ['предпроект', 'П', 'Р', 'П+Р', 'стройка'];
+const FIELD_LABELS = { name: 'Короткое имя', fullName: 'Полное название', client: 'Заказчик', note: 'Примечание' };
+
+/**
+ * Проверка полей до записи: длинное значение раньше молча обрезалось, а стадия
+ * принималась любая. Возвращает текст ошибки или ''. `current` — проект при
+ * правке: его прежняя стадия (заведённая до проверки) остаётся допустимой.
+ */
+function fieldProblem(fields, current = null) {
+  for (const [key, label] of Object.entries(FIELD_LABELS)) {
+    const v = fields[key];
+    if (typeof v === 'string' && v.trim().length > EDITABLE[key]) {
+      return `${label}: не длиннее ${EDITABLE[key]} знаков (сейчас ${v.trim().length}). Сократите текст.`;
+    }
+  }
+  const stage = fields.stage;
+  if (typeof stage === 'string' && stage.trim() && !STAGES.includes(stage.trim()) && !(current && current.stage === stage.trim())) {
+    return `Стадия проекта — одна из: ${STAGES.join(', ')}; либо оставьте пустой.`;
+  }
+  return '';
+}
+
 function update(id, fields) {
   assertStrings(fields);
   const sets = []; const vals = [];
@@ -506,6 +529,7 @@ module.exports = {
   aiChoice,
   LEGACY_ID, MODULES, MARK_MODULES, FOREIGN_EDIT, normId, resolveProjectId, filterId,
   accessTo, entityAccess, entityDenial, visibleIds, onlyVisible, markable,
+  STAGES, fieldProblem,
   create, byId, byIdAny, list, update, remove, touch, mark, canEdit, canSee,
   ensureLegacy, migrateLegacy, summarize, _resetNormoDown,
 };

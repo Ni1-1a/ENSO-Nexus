@@ -275,7 +275,12 @@ function errorHandler(err, req, res, next) {
   }
   const status = err.status || 500;
   if (status >= 500) console.error('[error]', err); // stack traces stay in server logs
-  res.status(status).json({ error: status >= 500 ? 'Внутренняя ошибка сервера' : err.message });
+  // 501 и 503, выставленные нашим кодом, — состояние сервиса («база знаний не
+  // подключена», «база нормоконтроля недоступна»): человеку нужна причина и что
+  // сделать (CD-13), а не безликая фраза. Непредвиденное (500 и ошибки без
+  // статуса) наружу по-прежнему не уходит.
+  const stateOfService = (err.status === 503 || err.status === 501) && err.message && err.expose !== false;
+  res.status(status).json({ error: status >= 500 && !stateOfService ? 'Внутренняя ошибка сервера' : err.message });
 }
 
 /**

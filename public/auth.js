@@ -227,6 +227,7 @@
       return '';
     }
 
+    let expired = false;
     if (saved && saved.token) {
       try {
         const res = await fetch('/api/auth/me', { headers: { 'X-User-Token': saved.token } });
@@ -242,6 +243,7 @@
         }
         // сервер ответил и не признал токен — забываем его
         forget();
+        expired = true;
       } catch {
         // сервер не ответил: токен НЕ трогаем — после восстановления связи человек
         // останется внутри (раньше forget() стоял после try/catch и стирал токен и тут)
@@ -249,6 +251,8 @@
     }
 
     show();
+    // молчаливый возврат на экран входа выглядел как сбой: говорим, что произошло
+    if (expired) showError('Сеанс закончился или вход выполнен на другом устройстве. Войдите снова.');
     return new Promise((resolve) => {
       window.onAuthEntered = () => resolve(state.token);
     });

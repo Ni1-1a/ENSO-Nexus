@@ -434,6 +434,10 @@ function deleteSessionData(sessionId) {
   // при версии плана, а не при проекте), поэтому каскад её не заберёт —
   // чистим руками, иначе полигоны удалённых проектов остаются в базе навсегда
   try { require('../services/geometry/zones').clear(sessionId); } catch { /* таблицы может не быть */ }
+  // те же сироты без внешнего ключа: правки объектов плана и границы участка из документа
+  for (const table of ['plan_object_edits', 'plan_parcel_source']) {
+    try { db.prepare(`DELETE FROM ${table} WHERE session_id = ?`).run(sessionId); } catch { /* таблицы может не быть */ }
+  }
   db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId); // cascades to child tables
 }
 
@@ -1121,6 +1125,12 @@ router.post('/sessions/:id/messages', sessionAuth, sessionOwner, expensiveLimit,
       return res.status(400).json({ error: `Сообщение длиннее ${config.maxMessageLength} символов` });
     }
 
+    // та же реплика дважды подряд за несколько секунд — двойное нажатие, а не мысль
+    const last = db.prepare("SELECT content, created_at FROM messages WHERE session_id = ? AND role = 'user' AND kind = 'chat' ORDER BY created_at DESC LIMIT 1").get(req.session.id);
+    if (last && last.content === text && Math.abs(Date.now() - new Date(last.created_at).getTime()) < 5000) {
+      return res.status(409).json({ error: 'Это сообщение уже отправлено.' });
+    }
+
     pipeline.addMessage(req.session.id, 'user', 'chat', text);
     // автоназвание проекта — из первого сообщения пользователя
     if (!req.session.title) {
@@ -1577,6 +1587,8 @@ router.post('/sessions/:id/questions/:qid/answer', sessionAuth, sessionOwner, ex
   }
   const q = db.prepare('SELECT * FROM questions WHERE id = ? AND session_id = ?').get(req.params.qid, req.session.id);
   if (!q) return res.status(404).json({ error: 'Вопрос не найден' });
+  // повторный ответ (двойное нажатие, вторая вкладка) раньше принимался и запускал расчёт ещё раз
+  if (q.status !== 'pending') return res.status(409).json({ error: 'На этот вопрос уже ответили. Обновите страницу, чтобы увидеть текущее состояние.' });
   db.prepare("UPDATE questions SET status = 'answered', answer = ?, answered_at = ? WHERE id = ?").run(answer, now(), q.id);
   pipeline.addMessage(req.session.id, 'user', 'answer', `${q.text} — ${answer}`);
   pipeline.logEvent(req.session.id, 'Получен ответ на уточняющий вопрос');
