@@ -164,6 +164,13 @@ test('посадка: удаление сессии забирает правк�
   }
 });
 
+test('офис: адрес со слэшем на конце уводит на адрес без слэша', async () => {
+  const res = await fetch(`${base}/office/?floor=2`, { redirect: 'manual' });
+  assert.strictEqual(res.status, 301);
+  assert.strictEqual(res.headers.get('location'), '/office?floor=2');
+  assert.strictEqual((await fetch(`${base}/office`, { redirect: 'manual' })).status, 200);
+});
+
 test('ГГЭ: содержимое файла сверяется с расширением, исполняемый файл не проходит', () => {
   const { checkFilenames } = require('../server/services/gge/check');
   const name = (ext) => `Раздел ПД 1 Пояснительная записка${ext}`;

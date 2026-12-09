@@ -28,7 +28,8 @@ body { line-height: 1.55; }
 .card h2 { margin-bottom: 16px; }
 .columns { gap: 24px; }
 .toolbar { margin-bottom: 32px; }
-.toolbar h1 { font-size: 36px; line-height: 1.15; text-wrap: balance; }
+/* clamp: слово «Нормоконтроль» при 36px шире экрана 320 — страница получала горизонтальную прокрутку */
+.toolbar h1 { font-size: clamp(26px, 9vw, 36px); line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
 .toolbar-sub { margin-top: 8px; }
 .tz-cols, .mod-cols, .nm-cols { gap: 24px; }
 .tz-projects-grid, .mod-grid, .nm-projects-grid { gap: 24px; }
@@ -232,7 +233,7 @@ body[data-page="module"] .project-head { gap: 16px; margin-bottom: 14px; }
   background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text);
   font-size: 13.5px;
 }
-.projects-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.projects-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; }
 .proj-card {
   display: flex; flex-direction: column; gap: 16px; min-height: 236px;
   padding: 28px 30px; border-radius: 18px; text-decoration: none; color: var(--text);
@@ -283,9 +284,9 @@ body[data-page="module"] .project-head { gap: 16px; margin-bottom: 14px; }
 .pill-soft { color: var(--text-2); background: var(--fill); }
 
 /* ---------- экран «Стол проекта» ---------- */
-.hub-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.hub-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; }
 .hub-tile {
-  display: flex; flex-direction: column; gap: 16px; min-height: 176px;
+  display: flex; flex-direction: column; gap: 16px; min-height: 176px; min-width: 0;
   padding: 26px 28px; border-radius: 18px; text-decoration: none; color: var(--text);
   background: var(--panel); border: 1px solid var(--stroke-soft); box-shadow: var(--shadow);
   transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
@@ -435,7 +436,7 @@ html[data-view="c"] .ph-name { font-size: 40px; }
 /* лента модулей на столе проекта */
 html[data-view="c"] .hub-modules { display: flex; flex-direction: column; gap: 6px; }
 html[data-view="c"] .hub-tile {
-  display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 24px;
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 24px;
   min-height: 0; padding: 14px 0; background: transparent; border: 0; box-shadow: none;
 }
 html[data-view="c"] .hub-tile:hover { transform: none; }
@@ -639,6 +640,17 @@ html[data-view="c"] .col-dialog { grid-column: 1 / -1; order: 3; }
   margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--stroke-soft);
 }
 .pf-foot .dialog-extra { margin-right: auto; }
+/* низкое окно (ноутбук при 150 %): кнопки окна проекта остаются на виду, поля прокручиваются под ними */
+#proj-modal .pf-foot {
+  position: sticky; bottom: -24px; z-index: 1;
+  margin: 2px -24px -24px; padding: 12px 24px 20px; background: var(--panel-solid);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+/* палец: цель не меньше 44×44 (AX-2) */
+@media (pointer: coarse) {
+  .tb-more { width: 44px; height: 44px; }
+  .proj-card .pc-more { min-width: 44px; min-height: 44px; }
+}
 /* Крошки: штампованный стиль нормоконтроля — эталон для всех модулей */
 .tz-crumbs, .mod-crumbs, .nm-crumbs {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px;

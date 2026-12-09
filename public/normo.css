@@ -17,7 +17,7 @@
 .nm-bar { display: flex; flex-wrap: wrap; }
 
 /* ---------- список проектов ---------- */
-.nm-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-top: 6px; }
+.nm-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); margin-top: 6px; }
 .nm-proj-card { text-align: left; cursor: pointer; }
 /* подпись, штамп-строка и подвал карточки — общие классы .list-card-* (shell.css) */
 

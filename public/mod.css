@@ -24,7 +24,7 @@
 
 
 /* ---------- сетки карточек списков ---------- */
-.mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-top: 6px; }
+.mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); margin-top: 6px; }
 .mod-card-btn { text-align: left; cursor: pointer; }
 
 /* ---------- классификация в отчёте ---------- */
@@ -52,9 +52,12 @@
 .mod-row-decide select { font-size: 12px; padding: 2px 4px; }
 
 /* ---------- пары «реквизит → значение» (ГГЭ) ---------- */
-.mod-kv { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 8px; margin-bottom: 8px; }
+.mod-kv { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+/* телефон: подпись над полем — в две колонки поле выходило за край экрана на 320 */
+@media (max-width: 480px) { .mod-kv { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .mod-kv-label { align-self: center; font-size: 12.5px; font-weight: 590; color: var(--text-2); }
 .mod-kv input {
+  min-width: 0;
   border: 1px solid var(--stroke-soft); border-radius: var(--radius-sm);
   background: var(--fill); color: var(--text); padding: 7px 9px; font-size: 13.5px;
 }

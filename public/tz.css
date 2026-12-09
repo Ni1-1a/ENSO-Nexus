@@ -18,7 +18,7 @@
 .tz-form .field { margin-bottom: 12px; }
 
 /* ---------- список проектов ---------- */
-.tz-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-top: 6px; }
+.tz-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); margin-top: 6px; }
 .tz-project-card { text-align: left; cursor: pointer; }
 
 /* ---------- карточка проекта ----------

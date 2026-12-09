@@ -39,10 +39,16 @@ body[data-page="print"] { background: var(--bg); color: var(--text); font-family
 
 /* параметры */
 .pr-params { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: end; }
-.pr-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-.pr-field input, .pr-field select { min-width: 120px; }
+/* max-width: длинный пункт списка («Группировать: …») раздвигал поле шире телефона —
+   страница получала горизонтальную прокрутку на всех ширинах до 480 */
+.pr-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; font-size: 13px; color: var(--text-2); }
+.pr-field input, .pr-field select { min-width: 120px; max-width: 100%; }
 .pr-checks { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13.5px; }
 .pr-checks label { display: flex; align-items: center; gap: 8px; }
+@media (pointer: coarse) {
+  .pr-checks label { min-height: 44px; }
+  .pr-checks input[type="checkbox"] { width: 20px; height: 20px; }
+}
 
 /* запуск и прогресс */
 .pr-run-bar { flex-wrap: wrap; }
@@ -124,7 +130,7 @@ body[data-page="print"] { background: var(--bg); color: var(--text); font-family
 
 /* переплёт и нормоконтроль */
 .bd-purchase { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
-.bd-fold-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 10px; }
+.bd-fold-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-top: 10px; }
 .bd-fold-grid figure { margin: 0; }
 .bd-fold-grid figcaption { font-size: 12.5px; color: var(--text-2); }
 .bd-fold-grid svg { max-width: 100%; height: auto; }

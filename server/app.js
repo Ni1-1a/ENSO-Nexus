@@ -80,6 +80,15 @@ function createApp() {
   if (config.officeEnabled) {
     const pixelOffice = require('./routes/pixel-office');
     require('./services/pixel-office').init();
+    // «/office/» со слэшем отдавал страницу, но её стили и скрипты искались в
+    // /office/… и не находились — страница приходила голой. Слэш убираем.
+    app.use(config.officePath, (req, res, next) => {
+      const [pathname, query] = req.originalUrl.split('?');
+      if (req.method === 'GET' && req.path === '/' && pathname.endsWith('/')) {
+        return res.redirect(301, config.officePath + (query ? `?${query}` : ''));
+      }
+      next();
+    });
     app.use(config.officePath, pixelOffice.router);
     app.get('/robots.txt', pixelOffice.robots);
   }
