@@ -188,7 +188,7 @@ npm run kb:index   # индексация; повторять при обнов�
 ## Тесты
 
 ```bash
-npm test          # unit + API + e2e, 450 тестов на 2026-09-02
+npm test          # unit + API + e2e, 736 тестов на 2026-12-09; рабочие данные и logs/ не трогает
 npm run test:e2e  # только e2e smoke
 ```
 

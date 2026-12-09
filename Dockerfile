@@ -15,11 +15,13 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 # Имена явно, не package*.json: маска захватывает iCloud-дубликаты вида «package 2.json».
 COPY package.json package-lock.json ./
+# scripts — ДО npm ci: скрипт prepare (scripts/revizor/install-hooks.js) запускается
+# при установке, и без файла установка падает. Без .git он молча выходит.
+COPY scripts ./scripts
 RUN npm ci --omit=dev
 COPY server ./server
 COPY prompts ./prompts
 COPY public ./public
-COPY scripts ./scripts
 # Базы модулей: нормоконтроль (rules/, knowledge/, templates/ — NORMO_KB_DIR)
 # и библиотека промптов (services/doclib.js читает её из корня проекта).
 COPY ["нормоконтроль", "./нормоконтроль"]
