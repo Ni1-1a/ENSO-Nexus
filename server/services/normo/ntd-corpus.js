@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Корпус НТД модуля «Нормоконтроль»: структурное чанкование текстов стандартов
- * по иерархии пунктов + эмбеддинги в pgvector (гибридный поиск: tsvector + вектор).
+ * по иерархии пунктов + эмбеддинги в pgvector (поиск — по вектору; полнотекст tsvector не подключён).
  *
  * Тексты-источники: нормоконтроль/_raw/ocr/*.txt (OCR и pdftotext Этапов 0–3).
  * Эмбеддинги — LM Studio /v1/embeddings, модель KB_EMBEDDING_MODEL (dim 1024).
@@ -191,7 +191,7 @@ async function findClause(codeLike, clause) {
   return { doc, chunks: r.rows };
 }
 
-/** Гибридный поиск по корпусу: полнотекст + вектор, для подсказок LLM-агентам. */
+/** Поиск по корпусу — по векторной близости (полнотекст не подключён), для подсказок LLM-агентам. */
 async function search(query, { limit = 5, docCode = null } = {}) {
   const [vector] = await embed([query]);
   const args = [toVectorLiteral(vector), limit];

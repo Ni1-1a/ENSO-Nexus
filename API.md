@@ -389,7 +389,7 @@ S+U — `404 { error: "Проект не найден" }` всем, включа
 | GET | `/api/normo/diffs/:did` | `{ diff }` |
 | GET | `/api/normo/diffs/:did/impact` | на какие разделы влияет изменение |
 | PATCH | `/api/normo/impact/:iid` | решение по влиянию → `{ link }` |
-| POST | `/api/normo/versions/:vid/reports` | `{ verdictCompliant?, verdictApproved? }` → заключение нормоконтроля (DOCX по шаблону) → `201 { report }`; вердикты — только от человека и только `true`/`false`/`null` (иначе `400`), подпись `reviewer` — ФИО вошедшего (значение из тела игнорируется); версия без завершённого прогона даёт заключение с пустыми галочками («не проверялось») |
+| POST | `/api/normo/versions/:vid/reports` | `{ verdictCompliant?, verdictApproved? }` → заключение нормоконтроля (DOCX по шаблону) → `201 { report }`; вердикты — только от человека и только `true`/`false`/`null` (иначе `400`), подпись `reviewer` — ФИО вошедшего (значение из тела игнорируется); версия без завершённого прогона даёт заключение с пустыми галочками («не проверялось»); повтор с теми же данными формы не создаёт новую строку — `200 { report, reused: true }` |
 | GET | `/api/normo/reports/:rid` | `{ report }` |
 | GET | `/api/normo/reports/:rid/file` | файл заключения (`?format=json` — данные формы) |
 

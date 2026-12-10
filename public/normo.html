@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f3efe6">
   <link rel="stylesheet" href="tokens.css?v=1">
   <link rel="stylesheet" href="styles.css?v=62">
-  <link rel="stylesheet" href="normo.css?v=10">
+  <link rel="stylesheet" href="normo.css?v=11">
   <link rel="stylesheet" href="shell.css?v=13">
   <!-- boot.js решает, что показать первым — вход или модуль; общий с платформой -->
   <script src="boot.js?v=4"></script>
@@ -179,8 +179,22 @@
             </table>
           </div>
         </details>
-        <div class="nm-bar">
-          <button id="v-report" class="btn btn-primary" type="button">Заключение (.docx)</button>
+        <div class="nm-bar nm-verdicts">
+          <label class="nm-verdict">Документация соответствует требованиям
+            <select id="v-verdict-compliant">
+              <option value="">не решено</option>
+              <option value="true">да</option>
+              <option value="false">нет</option>
+            </select>
+          </label>
+          <label class="nm-verdict">Документация согласована
+            <select id="v-verdict-approved">
+              <option value="">не решено</option>
+              <option value="true">да</option>
+              <option value="false">нет</option>
+            </select>
+          </label>
+          <button id="v-report"class="btn btn-primary" type="button">Заключение (.docx)</button>
         </div>
         <p id="v-error" class="nm-error" role="alert" hidden></p>
       </section>
@@ -346,6 +360,6 @@
   <script src="shell.js?v=11"></script>
   <!-- обсуждение выделенного фрагмента: общее для всех страниц -->
   <script src="frag-chat.js?v=4"></script>
-  <script src="normo.js?v=14"></script>
+  <script src="normo.js?v=15"></script>
 </body>
 </html>

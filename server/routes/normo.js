@@ -490,6 +490,13 @@ router.patch('/impact/:iid', wrap(async (req, res) => {
 
 /* ---------------- заключения (сценарий 6) ---------------- */
 
+/** Данные формы совпадают? JSONB меняет порядок ключей — сравнение по значению, не по строке. */
+function samePayload(stored, fresh) {
+  if (!stored) return false;
+  const saved = typeof stored === 'string' ? JSON.parse(stored) : stored;
+  return require('node:util').isDeepStrictEqual(saved, JSON.parse(JSON.stringify(fresh)));
+}
+
 router.post('/versions/:vid/reports',
   rateLimit(config.rateLimitExpensive, 'normo-report'),
   wrap(async (req, res) => {
@@ -511,6 +518,13 @@ router.post('/versions/:vid/reports',
         verdictCompliant: toBool(body.verdictCompliant),
         verdictApproved: toBool(body.verdictApproved),
       });
+    // Повторное нажатие с теми же данными не плодит строки reports и файлы:
+    // если последнее заключение версии совпадает до поля — отдаётся оно (200).
+    const prev = await db.query(
+      'SELECT * FROM reports WHERE version_id = $1 ORDER BY id DESC LIMIT 1', [version.id]);
+    if (prev.rows.length && samePayload(prev.rows[0].form_payload, payload)) {
+      return res.json({ report: prev.rows[0], reused: true });
+    }
     const docx = require('../services/normo/report').renderConclusion(payload);
     const fileRow = await require('../services/normo/store').saveFile(
       docx,
@@ -575,4 +589,4 @@ router.patch('/findings/:fid', wrap(async (req, res) => {
   res.json({ finding: r.rows[0] });
 }));
 
-module.exports = { router };
+module.exports = { router, samePayload };

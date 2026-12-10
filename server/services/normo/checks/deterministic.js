@@ -13,6 +13,9 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const store = require('../store');
 
+/** Шифр раздела вводит человек: в регулярном выражении — только буквально («АР.1», «КР(1)»). */
+const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const execFileP = promisify(execFile);
 
 const MB = 1024 * 1024;
@@ -75,7 +78,7 @@ const impl = {
     const code = ctx.section.code;
     // обозначение: компоненты через дефис/тире, допускаются пробелы вокруг тире
     const desigRe = /(?<![A-ZА-ЯЁ0-9.])[A-ZА-ЯЁ][A-ZА-ЯЁ0-9.]{1,}(?:\s*[-–]\s*[A-ZА-ЯЁ0-9.]+)+(?![A-ZА-ЯЁ0-9.])/gu;
-    const hasCode = new RegExp(`[-–]\\s*${code}(?![А-ЯЁA-Z0-9])`, 'u');
+    const hasCode = new RegExp(`[-–]\\s*${escapeRe(code)}(?![А-ЯЁA-Z0-9])`, 'u');
     for (const f of ctx.files) {
       if (path.extname(f.original_name).toLowerCase() !== '.docx') continue;
       const { properties, stampParagraphs } = store.docxStampData(store.filePath(f));
@@ -112,9 +115,9 @@ const impl = {
     for (const f of ctx.files) {
       const ext = path.extname(f.original_name).toLowerCase();
       if (!['.pdf', '.docx'].includes(ext)) continue;
-      const inName = new RegExp(`[-–_ ]${code}${after}`, 'u').test(f.original_name);
+      const inName = new RegExp(`[-–_ ]${escapeRe(code)}${after}`, 'u').test(f.original_name);
       const text = await store.extractText(f);
-      let inDoc = new RegExp(`[-–]\\s*${code}${after}`, 'u').test(text);
+      let inDoc = new RegExp(`[-–]\\s*${escapeRe(code)}${after}`, 'u').test(text);
       if (!inDoc && ext === '.docx') {
         // СПДС-шаблоны держат шифр в свойстве «Раздел», в тексте его может не быть
         const { properties } = store.docxStampData(store.filePath(f));

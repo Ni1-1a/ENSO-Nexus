@@ -24,6 +24,24 @@ test('нормоконтроль: у каждого правила катало�
   assert.strictEqual(rules.readiness(null), null);
 });
 
+test('нормоконтроль: повторное заключение с теми же данными распознаётся, с другим вердиктом — нет', () => {
+  const { samePayload } = require('../server/routes/normo');
+  const fresh = { section: 'АР — Архитектурные решения', checks: { a: { value: true, note: 'x' } }, findings: ['1'], verdict_compliant: null, verdict_approved: undefined };
+  // JSONB возвращает ключи в своём порядке и без undefined
+  const stored = { verdict_compliant: null, findings: ['1'], checks: { a: { note: 'x', value: true } }, section: 'АР — Архитектурные решения' };
+  assert.strictEqual(samePayload(stored, fresh), true);
+  assert.strictEqual(samePayload(JSON.stringify(stored), fresh), true);
+  assert.strictEqual(samePayload(stored, { ...fresh, verdict_compliant: true }), false);
+  assert.strictEqual(samePayload(stored, { ...fresh, findings: ['1', '2'] }), false);
+  assert.strictEqual(samePayload(null, fresh), false);
+});
+
+test('нормоконтроль: шифр раздела в регулярном выражении экранируется', () => {
+  const src = require('fs').readFileSync(require.resolve('../server/services/normo/checks/deterministic'), 'utf8');
+  const raw = src.match(/new RegExp\([^)]*\$\{code\}/g);
+  assert.strictEqual(raw, null, 'шифр подставлен в RegExp без escapeRe');
+});
+
 test('нормоконтроль: счётчики готовности сходятся с каталогом', () => {
   const { rules: list } = rules.load();
   const sum = rules.readinessSummary(list);

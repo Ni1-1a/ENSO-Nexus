@@ -811,7 +811,12 @@
     const btn = $('v-report');
     btn.disabled = true;
     try {
-      const data = await api(`/versions/${version.id}/reports`, { method: 'POST', json: {} });
+      // вердикты ставит человек: «не решено» уходит как null и даёт пустые галочки
+      const verdict = (id) => ({ true: true, false: false }[$(id).value] ?? null);
+      const data = await api(`/versions/${version.id}/reports`, {
+        method: 'POST',
+        json: { verdictCompliant: verdict('v-verdict-compliant'), verdictApproved: verdict('v-verdict-approved') },
+      });
       // сервер отдаёт {report:{id,…}}; reportId — запасной вариант из раннего ТЗ
       const reportId = (data.report && data.report.id) || data.reportId;
       const res = await fetch(`/api/normo/reports/${reportId}/file?format=docx`, { headers: userHeaders() });
