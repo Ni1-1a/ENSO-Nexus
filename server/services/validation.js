@@ -109,4 +109,12 @@ function docSizeError(text) {
   return `Документ слишком большой: ${n} символов при пределе ${config.docCharLimit}`;
 }
 
-module.exports = { sanitizeFilename, extOf, checkMagic, validateUpload, docSizeError };
+/**
+ * Имя загруженного файла. multer отдаёт originalname в latin1 — кириллица без
+ * перекодировки превращается в кракозябры; затем имя чистится sanitizeFilename.
+ */
+function uploadName(file) {
+  return sanitizeFilename(Buffer.from(String(file.originalname), 'latin1').toString('utf8'));
+}
+
+module.exports = { sanitizeFilename, uploadName, extOf, checkMagic, validateUpload, docSizeError };

@@ -31,7 +31,7 @@ const config = require('../../config');
 const { db } = require('../../db');
 
 /** Провайдеры, которые обращаются к чужому сервису по нашему ключу. */
-const CLOUD_PROVIDERS = new Set(['claude', 'claude-sub', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt']);
+const CLOUD_PROVIDERS = new Set(require('./registry').cloudProviderIds());
 
 /** Человеческие имена провайдеров для текста отказа. */
 const PROVIDER_LABELS = {

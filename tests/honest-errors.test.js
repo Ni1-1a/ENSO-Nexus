@@ -1,4 +1,5 @@
 'use strict';
+/* Здесь же — проверки общих помощников сервера (волна 5): списки провайдеров и имя загруженного файла. */
 /**
  * Честные ошибки и целостность данных (аудит 09.12.2026, волна 1):
  * причина ошибки 503 доходит до человека; индекс базы знаний не стирается при
@@ -186,4 +187,22 @@ test('ГГЭ: содержимое файла сверяется с расшир
   assert.strictEqual(rows[1].ok, false);
   assert.match(rows[1].problems[0], /исполняемый файл/);
   assert.deepStrictEqual(rows.slice(2).map((r) => r.ok), [true, true, true]);
+});
+
+test('провайдеры: списки выводятся из реестра и не расходятся с адаптером', () => {
+  const registry = require('../server/services/ai/registry');
+  const ids = registry.providerIds();
+  assert.deepStrictEqual(registry.localProviderIds(), ['lmstudio', 'ollama', 'openai-compat']);
+  assert.deepStrictEqual(registry.cloudProviderIds(), ['claude', 'claude-sub', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt']);
+  assert.ok(ids.includes('demo'));
+  assert.strictEqual(registry.localProviderIds().length + registry.cloudProviderIds().length + 1, ids.length);
+  const { ROUTABLE_PROVIDERS } = require('../server/services/claude/adapter');
+  assert.deepStrictEqual([...ROUTABLE_PROVIDERS], ids);
+});
+
+test('загрузка: имя файла перекодируется из latin1 и чистится одним помощником', () => {
+  const { uploadName } = require('../server/services/validation');
+  const latin1 = Buffer.from('Пояснительная записка.pdf', 'utf8').toString('latin1');
+  assert.strictEqual(uploadName({ originalname: latin1 }), 'Пояснительная записка.pdf');
+  assert.ok(!/[\\/]/.test(uploadName({ originalname: '..\\..\\x.pdf' })), 'разделители пути должны уйти');
 });

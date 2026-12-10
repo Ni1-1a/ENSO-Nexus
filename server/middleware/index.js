@@ -300,7 +300,14 @@ function requestSizeLimit(bytes) {
   };
 }
 
+/**
+ * Обёртка асинхронного обработчика: отклонённый промис уходит в общий errorHandler.
+ * Одна на все роутеры — раньше строка была скопирована в девять файлов.
+ */
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
 module.exports = {
+  wrap,
   optionalUser, userAuth, sessionOwner, rateLimit, sessionAuth, securityHeaders, cors, notFound, logErrorResponses, errorHandler,
   requestSizeLimit,
 };

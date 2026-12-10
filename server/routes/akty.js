@@ -7,7 +7,7 @@
 const express = require('express');
 const multer = require('multer');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const xlsxRead = require('../services/akty/xlsx-read');
 const generate = require('../services/akty/generate');
 const dates = require('../services/akty/dates');
@@ -34,7 +34,6 @@ const upload = multer({
   limits: { fileSize: 40 * 1024 * 1024, files: 2 },
 });
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 function fileByField(req, field) {
   return (req.files || []).find((f) => f.fieldname === field) || null;

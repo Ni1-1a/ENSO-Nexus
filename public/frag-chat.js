@@ -31,9 +31,8 @@
     pending: null,               // выделение, ждущее нажатия на капсулу
   };
 
-  const esc = (s) => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  // экранирование — общее, из каркаса (shell.js подключён раньше на всех страницах с чатом)
+  const esc = window.EnsoShell.esc;
 
   /**
    * Скромная разметка ответа: модели пишут markdown, и без разбора звёздочки

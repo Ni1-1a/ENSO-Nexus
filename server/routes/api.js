@@ -7,7 +7,7 @@ const multer = require('multer');
 const config = require('../config');
 const { db, now, hashToken } = require('../db');
 const projects = require('../services/projects');
-const { sanitizeFilename, validateUpload } = require('../services/validation');
+const { uploadName, validateUpload } = require('../services/validation');
 const pipeline = require('../services/pipeline');
 const journal = require('../services/journal');
 /** Ссылка на вошедшего человека — причина решения, замечания, правки в журнале. */
@@ -449,7 +449,7 @@ router.post('/sessions/:id/files', sessionAuth, sessionOwner, expensiveLimit, re
   if (!incoming.length) return res.status(400).json({ error: 'Файлы не переданы' });
 
   for (const f of incoming) {
-    const originalName = sanitizeFilename(Buffer.from(f.originalname, 'latin1').toString('utf8'));
+    const originalName = uploadName(f);
     const existing = db.prepare('SELECT size FROM files WHERE session_id = ?').all(req.session.id);
     const check = validateUpload({ originalName, buffer: f.buffer }, existing);
     if (!check.ok) { errors.push({ name: originalName, error: check.error }); continue; }
@@ -1026,7 +1026,7 @@ router.get('/sessions/:id/workplan.xlsx', sessionAuth, (req, res) => {
 // загрузка своего Excel с порядком работы
 router.post('/sessions/:id/workplan', sessionAuth, sessionOwner, expensiveLimit, requestSizeLimit(config.uploadTotalBytes), upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Файл не передан' });
-  const name = sanitizeFilename(Buffer.from(req.file.originalname, 'latin1').toString('utf8'));
+  const name = uploadName(req.file);
   if (!/\.xlsx$/i.test(name)) return res.status(400).json({ error: 'Нужен файл Excel (.xlsx)' });
   if (req.file.buffer.length > 2 * 1024 * 1024) return res.status(400).json({ error: 'Файл больше 2 МБ' });
   const parsed = workplanSvc.parseXlsx(req.file.buffer);

@@ -8,7 +8,7 @@ const path = require('path');
 const express = require('express');
 const multer = require('multer');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const check = require('../services/gge/check');
 const projects = require('../services/projects');
 
@@ -21,12 +21,8 @@ const upload = multer({
   limits: { fileSize: 90 * 1024 * 1024, files: 40 },
 });
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-function decodeName(file) {
-  const { sanitizeFilename } = require('../services/validation');
-  return sanitizeFilename(Buffer.from(String(file.originalname), 'latin1').toString('utf8'));
-}
+const { uploadName: decodeName } = require('../services/validation');
 
 /** Развилки по датам — без файлов, чистый расчёт. */
 router.post('/forks', express.json(), (req, res) => {

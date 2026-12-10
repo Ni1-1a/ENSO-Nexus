@@ -17,7 +17,7 @@
  */
 const express = require('express');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const jobs = require('../services/print/jobs');
 const formats = require('../services/print/formats');
 const poppler = require('../services/print/pdfinfo');
@@ -30,7 +30,6 @@ const tomeCheck = require('../services/print/tome-check');
 const router = express.Router();
 router.use(rateLimit(config.rateLimitGeneral, 'print'));
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /** Ошибки хранилища несут статус; всё остальное — в общий обработчик. */
 function fail(res, next, err) {

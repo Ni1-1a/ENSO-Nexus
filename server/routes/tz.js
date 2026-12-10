@@ -14,7 +14,7 @@ const express = require('express');
 const platformProjects = require('../services/projects');
 const multer = require('multer');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const store = require('../services/tz/store');
 const checklists = require('../services/tz/checklists');
 
@@ -27,7 +27,6 @@ const upload = multer({
   limits: { fileSize: 40 * 1024 * 1024, files: 1 },
 });
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 // текст ТЗ больше общего лимита JSON платформы (256 КБ) — свой разбор тела.
 // Лимит считается от DOC_CHAR_LIMIT: кириллица в JSON занимает до 3 байт на знак
@@ -39,10 +38,7 @@ router.use(bigJson);
 
 // multer отдаёт originalname в latin1 — кириллица без перекодировки превращается
 // в кракозябры (тот же приём, что в routes/api.js платформы)
-function decodeName(file) {
-  const { sanitizeFilename } = require('../services/validation');
-  return sanitizeFilename(Buffer.from(String(file.originalname), 'latin1').toString('utf8'));
-}
+const { uploadName: decodeName } = require('../services/validation');
 
 /**
  * Гейт «свои проекты» для задания ТЗ (решение владельца 02.09.2026, закрыто

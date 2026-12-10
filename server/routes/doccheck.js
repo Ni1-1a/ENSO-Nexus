@@ -15,7 +15,7 @@ const express = require('express');
 const platformProjects = require('../services/projects');
 const multer = require('multer');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const store = require('../services/doccheck/store');
 const ab = require('../services/doccheck/ab');
 const doclib = require('../services/doclib');
@@ -29,16 +29,12 @@ const upload = multer({
   limits: { fileSize: 40 * 1024 * 1024, files: 1 },
 });
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 // лимит от DOC_CHAR_LIMIT: кириллица в JSON — до 3 байт на знак, «2mb» резали на миллионе
 const bigJson = express.json({ limit: `${Math.max(2, Math.ceil((require('../config').docCharLimit * 3.5) / 1048576))}mb` });
 // общий парсер приложения этот роутер обходит — JSON разбирается здесь, до 2 МБ
 router.use(bigJson);
 
-function decodeName(file) {
-  const { sanitizeFilename } = require('../services/validation');
-  return sanitizeFilename(Buffer.from(String(file.originalname), 'latin1').toString('utf8'));
-}
+const { uploadName: decodeName } = require('../services/validation');
 
 let recovered = false;
 router.use((req, res, next) => {

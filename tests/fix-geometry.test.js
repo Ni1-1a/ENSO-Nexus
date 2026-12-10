@@ -22,7 +22,7 @@ const engine = require('../server/services/geometry/restriction-engine');
 const RR = require('../server/services/geometry/restriction-rules');
 const P = require('../server/services/geometry/placement-engine');
 const planSvc = require('../server/services/geometry/plan');
-const { writeDxf } = require('../server/services/dxf');
+const { writeDxf } = require('./helpers/dxf-r12');
 
 /* ---------------- вспомогательное: сборка DXF из «сырых» пар кодов ---------------- */
 

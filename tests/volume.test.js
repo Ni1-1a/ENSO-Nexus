@@ -23,7 +23,7 @@ const { test, before, after } = require('node:test');
 const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 const S = require('../server/services/volume/spec');
-const { writeDxf } = require('../server/services/dxf');
+const { writeDxf } = require('./helpers/dxf-r12');
 
 const L = [[100, 100], [140, 100], [140, 118], [122, 118], [122, 130], [100, 130]];
 const RECT = [[0, 0], [30, 0], [30, 20], [0, 20]];

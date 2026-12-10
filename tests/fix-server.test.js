@@ -188,7 +188,7 @@ async function waitJob(s, target, timeoutMs = 20000) {
 }
 /** Чертёж с участком и двумя сетями: сети дают мероприятия, требующие решения. */
 function siteDxf() {
-  return require('../server/services/dxf').writeDxf([
+  return require('./helpers/dxf-r12').writeDxf([
     { layer: 'ГРАНИЦЫ ЗУ', closed: true, points: [[0, 0], [200, 0], [200, 150], [0, 150]] },
     { layer: 'СЕТИ ВОДОПРОВОД', closed: false, points: [[20, 0], [20, 150]] },
     { layer: 'СЕТИ ЛЭП 10кВ', closed: false, points: [[0, 100], [200, 100]] },

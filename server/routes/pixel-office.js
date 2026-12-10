@@ -10,7 +10,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
 const config = require('../config');
-const { rateLimit, logErrorResponses } = require('../middleware');
+const { rateLimit, logErrorResponses, wrap } = require('../middleware');
 const office = require('../services/pixel-office');
 
 const { registry, runs, runner, chat } = office;
@@ -43,7 +43,6 @@ router.use('/api', (req, res, next) => {
   if (sameKey(config.officeAccessKey, String(req.headers['x-office-access'] || ''))) return next();
   res.status(401).json({ error: 'Нужен ключ доступа к офису', needKey: true });
 });
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /* ---------------- страница ---------------- */
 

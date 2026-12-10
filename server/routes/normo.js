@@ -9,7 +9,7 @@
 const express = require('express');
 const multer = require('multer');
 const config = require('../config');
-const { rateLimit, userAuth, requestSizeLimit } = require('../middleware');
+const { rateLimit, userAuth, requestSizeLimit, wrap } = require('../middleware');
 const db = require('../services/normo/db');
 const store = require('../services/normo/store');
 const platformProjects = require('../services/projects');
@@ -56,7 +56,6 @@ const upload = multer({
   limits: { fileSize: 90 * 1024 * 1024, files: 40 }, // предел 783/пр — 80 МБ, даём запас: превышение ловит правило, а не транспорт
 });
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 /*
  * Все идентификаторы модуля — BIGINT-ключи PostgreSQL. Нечисловое или
@@ -159,10 +158,10 @@ function uploadsError(uploads) {
 // multer отдаёт originalname в latin1 — кириллица без перекодировки превращается
 // в кракозябры (тот же приём, что в routes/api.js платформы)
 function decodeUploads(files) {
-  const { sanitizeFilename } = require('../services/validation');
+  const { uploadName } = require('../services/validation');
   return (files || []).map((f) => ({
     ...f,
-    originalname: sanitizeFilename(Buffer.from(String(f.originalname), 'latin1').toString('utf8')),
+    originalname: uploadName(f),
   }));
 }
 

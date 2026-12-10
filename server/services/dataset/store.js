@@ -176,8 +176,9 @@ function settingsSet(patch) {
   // а облачный гейт платформы решает по проекту и его хозяину.
   if (patch.ai_provider !== undefined) {
     const p = String(patch.ai_provider).trim().toLowerCase();
-    if (!['lmstudio', 'ollama', 'openai-compat'].includes(p)) {
-      throw httpError(400, 'Для генерации датасета доступны локальные провайдеры: lmstudio, ollama, openai-compat');
+    const local = require('../ai/registry').localProviderIds();
+    if (!local.includes(p)) {
+      throw httpError(400, `Для генерации датасета доступны локальные провайдеры: ${local.join(', ')}`);
     }
     write.run('ai_provider', p);
   }

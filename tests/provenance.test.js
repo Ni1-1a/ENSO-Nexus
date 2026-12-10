@@ -27,7 +27,7 @@ const RR = require('../server/services/geometry/restriction-rules');
 const RE = require('../server/services/geometry/restriction-extract');
 const P = require('../server/services/geometry/placement-engine');
 const V = require('../server/services/geometry/variants');
-const { writeDxf } = require('../server/services/dxf');
+const { writeDxf } = require('./helpers/dxf-r12');
 
 /* ================= синтетическая площадка ================= */
 

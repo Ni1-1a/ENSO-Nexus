@@ -434,7 +434,25 @@ function listRegistry() {
   }));
 }
 
+/** Идентификаторы всех провайдеров реестра — единственный список, остальные выводятся из него. */
+function providerIds() {
+  return Object.keys(PROVIDERS);
+}
+
+/** Движки на машине владельца (не облако и не демо): lmstudio, ollama, openai-compat. */
+function localProviderIds() {
+  return providerIds().filter((id) => !PROVIDERS[id].cloud && PROVIDERS[id].kind !== 'demo');
+}
+
+/** Облачные провайдеры: запрос уходит наружу. */
+function cloudProviderIds() {
+  return providerIds().filter((id) => PROVIDERS[id].cloud);
+}
+
 module.exports = {
+  providerIds,
+  localProviderIds,
+  cloudProviderIds,
   CAPABILITY_KEYS,
   MODEL_NOTES,
   describe,

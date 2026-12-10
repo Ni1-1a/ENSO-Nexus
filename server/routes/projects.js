@@ -6,14 +6,13 @@
  */
 const express = require('express');
 const config = require('../config');
-const { rateLimit, userAuth } = require('../middleware');
+const { rateLimit, userAuth, wrap } = require('../middleware');
 const projects = require('../services/projects');
 
 const router = express.Router();
 router.use(rateLimit(config.rateLimitGeneral, 'projects'));
 router.use(userAuth);
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 async function withSummary(rows, user) {
   const summary = await projects.summarize(rows.map((p) => p.id), user);

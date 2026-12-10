@@ -13,7 +13,7 @@ const G = require('../server/services/geometry/site-geometry');
 const A = require('../server/services/geometry/access');
 const P = require('../server/services/geometry/placement-engine');
 const V = require('../server/services/geometry/variants');
-const { writeDxf } = require('../server/services/dxf');
+const { writeDxf } = require('./helpers/dxf-r12');
 
 const parcel = { layer: 'Границы ЗУ', closed: true, points: [[0, 0], [100, 0], [100, 60], [0, 60]] };
 /** Дорога подходит к западной границе участка снаружи и заходит на метр внутрь. */

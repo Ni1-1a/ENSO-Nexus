@@ -5,7 +5,7 @@ const { rmTemp } = require('./helpers/tmp');
 const assert = require('node:assert');
 
 const { sanitizeFilename, checkMagic, validateUpload } = require('../server/services/validation');
-const { writeDxf } = require('../server/services/dxf');
+const { writeDxf } = require('./helpers/dxf-r12');
 const { validateResponse } = require('../server/services/claude/schema');
 const { tryParse } = require('../server/services/claude/adapter');
 

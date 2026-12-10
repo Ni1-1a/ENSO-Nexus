@@ -4,7 +4,7 @@
  * тратит бюджет проекта. Нейросеть берётся у проекта, тело запроса её не задаёт.
  */
 const express = require('express');
-const { userAuth, logErrorResponses, rateLimit } = require('../middleware');
+const { userAuth, logErrorResponses, rateLimit, wrap } = require('../middleware');
 const config = require('../config');
 const ntdAsk = require('../services/ntd-ask');
 
@@ -15,7 +15,6 @@ router.use(userAuth);
 
 // только Host: клиентский X-Forwarded-Host обходил разделение доменов
 const hostOf = (req) => String(req.headers.host || '').split(':')[0].toLowerCase();
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 // вопросы, прерванные перезапуском, помечаются ошибкой при первом обращении к модулю
 let recovered = false;

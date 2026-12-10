@@ -42,9 +42,9 @@ function networkReason(err) {
 }
 
 /** Провайдеры, которые крутятся на машине владельца, а не в облаке. */
-const LOCAL_PROVIDERS = new Set(['lmstudio', 'ollama', 'openai-compat']);
+const LOCAL_PROVIDERS = new Set(registry.localProviderIds());
 /** Маршруты, которые адаптер умеет исполнять. Всё остальное — явная ошибка, а не подмена. */
-const ROUTABLE_PROVIDERS = new Set(['claude', 'claude-sub', 'chatgpt', 'kimi', 'gemini', 'gigachat', 'yandexgpt', 'lmstudio', 'ollama', 'openai-compat', 'demo']);
+const ROUTABLE_PROVIDERS = new Set(registry.providerIds());
 
 /** Человеческое имя провайдера для сообщений (берётся из реестра, а не зашито). */
 function providerLabel(providerId) {

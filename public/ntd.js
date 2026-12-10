@@ -22,8 +22,8 @@
 
   /* ---------------- помощники ---------------- */
 
-  const esc = (s) => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // экранирование — общее, из каркаса (shell.js подключён раньше)
+  const esc = window.EnsoShell.esc;
 
   function h(tag, attrs, ...kids) {
     const node = document.createElement(tag);
