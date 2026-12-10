@@ -217,7 +217,12 @@
       const data = await api('/health');
       $('nm-new-project').disabled = false;
       const rules = data.rules || {};
-      line.textContent = `База подключена · правил в каталоге: ${rules.count ?? '—'}`
+      // честный счёт: сколько правил действительно проверяется, а сколько ещё в разработке
+      const ready = rules.readiness;
+      line.textContent = (ready
+        ? `База подключена · правил работает: ${ready.working} из ${ready.total}`
+          + ` (кодом ${ready.code}, моделью ${ready.llm}) · в разработке: ${ready.dev} · вручную: ${ready.manual}`
+        : `База подключена · правил в каталоге: ${rules.count ?? '—'}`)
         + (rules.hash ? ` · каталог ${rules.hash}` : '');
     } catch (err) {
       line.textContent = err.offline
@@ -587,13 +592,23 @@
     };
     const [label, kind] = statusMap[run.status] || [run.status, 'muted'];
     setRunBadge(label, kind);
-    const journal = run.journal || [];
+    const allRows = run.journal || [];
+    // «В разработке» — правило есть в каталоге, но проверка не подключена: прогон
+    // его пропускает. Такие строки не считаются проверенными и уходят в отдельный список.
+    const isDev = (row) => row.outcome === 'skipped'
+      && (row.readiness === 'dev' || /реализация проверки ещё не подключена/.test(row.skip_reason || ''));
+    const devRows = allRows.filter(isDev);
+    const journal = allRows.filter((row) => !isDev(row));
+    const checked = journal.filter((row) => row.outcome !== 'skipped').length;
+    const skipped = journal.length - checked;
     const findings = run.findings || [];
     const inProgress = ['queued', 'running'].includes(run.status);
     const noteParts = inProgress
-      ? [`проверка идёт: правил проверено ${journal.length}`, findings.length ? `замечаний пока ${findings.length}` : null]
+      ? [`проверка идёт: правил проверено ${checked}`, findings.length ? `замечаний пока ${findings.length}` : null]
       : [
-        `правил проверено: ${journal.length}`,
+        `правил проверено: ${checked}`,
+        skipped ? `пропущено или вручную: ${skipped}` : null,
+        devRows.length ? `в разработке: ${devRows.length}` : null,
         `замечаний в прогоне: ${findings.length}`,
         retryNote(run.params && run.params.llm_retry),
         run.finished_at ? `закончен ${fmtDateTime(run.finished_at)}` : null,
@@ -606,7 +621,9 @@
     const tbody = $('v-journal');
     tbody.innerHTML = '';
     $('v-journal-count').textContent = journal.length
-      ? `${journal.length} ${plural(journal.length, 'правило', 'правила', 'правил')}` : '';
+      ? `${journal.length} ${plural(journal.length, 'правило', 'правила', 'правил')}`
+        + (devRows.length ? ` · в разработке ${devRows.length}` : '') : '';
+    renderDevRules(devRows);
     for (const row of journal) {
       tbody.append(h('tr', {},
         h('td', { class: 'nm-code' }, row.rule_id),
@@ -617,6 +634,23 @@
     if (!journal.length) {
       tbody.append(h('tr', {}, h('td', { colspan: '4', class: 'hint' }, 'Журнал пуст.')));
     }
+  }
+
+  /** Список правил «в разработке» — свёрнутый блок под журналом: коды без исходов, проверять их нечем. */
+  function renderDevRules(devRows) {
+    let box = $('v-journal-dev');
+    if (!box) {
+      box = h('details', { id: 'v-journal-dev', class: 'nm-dev-rules' });
+      $('v-journal').closest('table').after(box);
+    }
+    box.hidden = !devRows.length;
+    box.innerHTML = '';
+    if (!devRows.length) return;
+    box.append(
+      h('summary', {}, `В разработке: ${devRows.length} ${plural(devRows.length, 'правило', 'правила', 'правил')}`),
+      h('p', { class: 'h2-note' }, 'Эти правила есть в каталоге, но автоматическая проверка для них ещё не подключена. '
+        + 'В прогоне они не участвуют — проверьте их вручную.'),
+      h('p', { class: 'nm-code nm-dev-list' }, devRows.map((row) => row.rule_id).join(', ')));
   }
 
   async function recheck(versionId) {

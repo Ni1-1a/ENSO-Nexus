@@ -107,4 +107,30 @@ function get(id) {
   return load().byId.get(id) || null;
 }
 
-module.exports = { load, forSection, forCrossSection, get, ruleHash };
+/**
+ * Готовность правила — что с ним на самом деле происходит в прогоне:
+ *   code   — проверяется кодом (auto: deterministic и реализация подключена);
+ *   llm    — проверяется моделью;
+ *   manual — выполняет нормоконтролёр;
+ *   dev    — в разработке: в каталоге помечено deterministic, но реализации нет,
+ *            прогон такое правило пропускает.
+ * Каталог обещал 109 детерминированных проверок при шести подключённых
+ * (аудит 09.12.2026) — интерфейс обязан показывать, что работает, а что нет.
+ */
+function readiness(rule) {
+  if (!rule) return null;
+  if (rule.auto === 'llm') return 'llm';
+  if (rule.auto === 'manual') return 'manual';
+  // require здесь, а не наверху: реестр проверок тянет хранилище и PostgreSQL
+  return require('./checks/deterministic').has(rule.id) ? 'code' : 'dev';
+}
+
+/** Сколько правил каталога в каком состоянии; working — те, что проверяются автоматически. */
+function readinessSummary(list = load().rules) {
+  const out = { total: list.length, code: 0, llm: 0, manual: 0, dev: 0 };
+  for (const rule of list) out[readiness(rule)] += 1;
+  out.working = out.code + out.llm;
+  return out;
+}
+
+module.exports = { load, forSection, forCrossSection, get, ruleHash, readiness, readinessSummary };

@@ -339,7 +339,10 @@ async function getRun(runId) {
     [runId]);
   const findings = await db.query(
     'SELECT * FROM findings WHERE run_id = $1 ORDER BY severity, rule_id', [runId]);
-  return { ...r.rows[0], journal: journal.rows, findings: findings.rows };
+  // готовность правила на сегодня (code | llm | manual | dev): интерфейс отделяет
+  // проверенное от правил «в разработке»; null — правила в каталоге уже нет
+  const rows = journal.rows.map((row) => ({ ...row, readiness: rulesCatalog.readiness(rulesCatalog.get(row.rule_id)) }));
+  return { ...r.rows[0], journal: rows, findings: findings.rows };
 }
 
 module.exports = { runDocumentCheck, getRun, recoverInterrupted };

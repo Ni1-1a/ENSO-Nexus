@@ -28,7 +28,7 @@ router.use(userAuth);
  * сверяются со списками допустимых значений на своих маршрутах.
  */
 function stripNul(value, depth = 0) {
-  if (typeof value === 'string') return value.replace(/\u0000/g, '');
+  if (typeof value === 'string') return value.split('\u0000').join('');
   if (!value || typeof value !== 'object' || depth > 10) return value;
   if (Array.isArray(value)) { for (let i = 0; i < value.length; i++) value[i] = stripNul(value[i], depth + 1); return value; }
   for (const k of Object.keys(value)) value[k] = stripNul(value[k], depth + 1);
@@ -187,7 +187,8 @@ router.get('/health', wrap(async (req, res) => {
   const catalog = rules.load();
   res.json({
     db: dbInfo,
-    rules: { files: catalog.files, count: catalog.rules.length, hash: catalog.rulesHash },
+    // readiness: сколько правил работает (кодом, моделью), сколько вручную и в разработке
+    rules: { files: catalog.files, count: catalog.rules.length, hash: catalog.rulesHash, readiness: rules.readinessSummary(catalog.rules) },
   });
 }));
 
@@ -198,7 +199,10 @@ router.get('/catalog/rules', wrap(async (req, res) => {
     list = list.filter((r) => r.applies_to.includes('все') || r.applies_to.includes(req.query.applies_to));
   }
   if (req.query.severity) list = list.filter((r) => r.severity === req.query.severity);
-  res.json({ hash: catalog.rulesHash, count: list.length, rules: list });
+  // ?readiness=code|llm|manual|dev — только правила в этом состоянии
+  list = list.map((r) => ({ ...r, readiness: rules.readiness(r) }));
+  if (req.query.readiness) list = list.filter((r) => r.readiness === req.query.readiness);
+  res.json({ hash: catalog.rulesHash, count: list.length, readiness: rules.readinessSummary(list), rules: list });
 }));
 
 /* ---------------- проекты (сценарий 1) ---------------- */
