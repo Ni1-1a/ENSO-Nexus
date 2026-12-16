@@ -65,6 +65,20 @@ async function startServer() {
   throw new Error(`сервер не поднялся за 20 с:\n${log.slice(-800)}`);
 }
 
+/**
+ * Останавливает сервер и убирает его папку. На Windows файлы базы заняты, пока процесс
+ * не вышел, поэтому сначала ждём выхода; неудалённая папка — не повод терять итог снимков.
+ */
+async function stopServer({ child, dataDir }) {
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise((r) => child.once('exit', r));
+    child.kill();
+    await Promise.race([exited, sleep(5000)]);
+  }
+  try { fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+  catch (err) { console.error(`временная папка оставлена (${err.code}): ${dataDir}`); }
+}
+
 async function login(base) {
   const r = await fetch(`${base}/api/auth/enter`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastName: 'Ревизор', firstName: 'Снимки', pin: '2468' }) });
   const b = await r.json();
@@ -193,7 +207,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    if (server) { server.child.kill(); fs.rmSync(server.dataDir, { recursive: true, force: true }); }
+    if (server) await stopServer(server);
   }
   const summary = { pages, out: path.relative(ROOT, out), shots: shots.length, vitals, findings, checks: [
     { check: 'CH-06', status: vitals.length ? (findings.some((f) => f.rule === 'AX-6' && f.level !== 'nit') ? 'fail' : 'pass') : 'skip', detail: vitals.map((v) => `${v.page}: LCP ${v.lcp.toFixed(2)} с, CLS ${v.cls.toFixed(3)}, долгие задачи ${Math.round(v.tbt)} мс (лаборатория, 1440/light)`).join('; ') },
