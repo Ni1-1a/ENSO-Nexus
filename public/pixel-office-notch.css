@@ -1,0 +1,57 @@
+/* ════════════════════════════════════════════════════════════════════
+   «Чёлка» офиса: тёмная плашка у верхнего края страницы (14.12.2026).
+   Подключается скриптом pixel-office-notch.js и только там, где человек
+   включил её галочкой в офисе. Плашка всегда тёмная — как вырез экрана,
+   поэтому её цвета — ключевые слова black / white, остальное — токены.
+   ════════════════════════════════════════════════════════════════════ */
+
+#office-notch { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: center; font-family: var(--font-mono); pointer-events: none; }
+#office-notch[hidden] { display: none; }
+#office-notch > * { pointer-events: auto; }
+
+.on-pill { display: flex; align-items: center; gap: var(--sp-8); min-width: 232px; height: 32px; padding: 0 var(--sp-12) 0 var(--sp-8); border: 0; border-radius: 0 0 var(--radius) var(--radius); background: black; color: white; font: inherit; font-size: var(--fs-12); cursor: pointer; box-shadow: var(--shadow-pop); transition: min-width var(--dur-base) var(--ease-out), height var(--dur-base) var(--ease-out); }
+.on-pill:hover, .on-pill[aria-expanded="true"], #office-notch[data-state="call"] .on-pill { min-width: 264px; height: 36px; }
+.on-pill:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.on-faces { display: flex; align-items: center; gap: var(--sp-2); }
+.on-avatar { display: block; image-rendering: pixelated; border-radius: var(--sp-4); flex: none; }
+.on-dot { width: 8px; height: 8px; margin: 0 var(--sp-6); border-radius: var(--radius-round); background: color-mix(in srgb, white 45%, black); }
+.on-count { white-space: nowrap; color: color-mix(in srgb, white 80%, black); }
+.on-right { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); margin-left: auto; }
+.on-clock { font-weight: var(--fw-semibold); letter-spacing: var(--ls-caps); line-height: 1; }
+.on-meter { width: 34px; height: 2px; border-radius: var(--sp-2); background: color-mix(in srgb, white 22%, black); overflow: hidden; }
+.on-meter-fill { display: block; height: 100%; background: var(--accent); }
+#office-notch[data-state="working"] .on-count { color: white; }
+#office-notch[data-state="waiting"] .on-count, #office-notch[data-state="call"] .on-count { color: var(--accent); font-weight: var(--fw-semibold); }
+
+/* «звонок» и список — светлая карточка, растущая из плашки */
+.on-call, .on-drop { width: min(420px, calc(100vw - 2 * var(--sp-16))); margin-top: calc(-1 * var(--sp-2)); padding: var(--sp-12); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--panel-solid); color: var(--text); border: 1px solid var(--stroke-soft); border-top: 0; box-shadow: var(--shadow-pop); box-sizing: border-box; animation: on-grow var(--dur-slow) var(--ease-out); }
+.on-call[hidden], .on-drop[hidden] { display: none; }
+.on-call { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-12); align-items: start; }
+.on-call-who { margin: 0; font-size: var(--fs-13); color: var(--accent); }
+.on-call[data-kind="error"] .on-call-who { color: var(--red); }
+.on-call-what { margin: var(--sp-4) 0 var(--sp-8); font-size: var(--fs-13); line-height: var(--lh-text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.on-actions { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+.on-btn { min-height: 44px; padding: 0 var(--sp-16); border-radius: var(--radius-pill); border: 1px solid var(--stroke); background: var(--fill); color: var(--text); font: inherit; font-size: var(--fs-13); cursor: pointer; transition: background-color var(--dur-quick) var(--ease); }
+.on-btn:hover { background: var(--fill-hover); }
+.on-btn-main { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.on-btn-main:hover { background: var(--accent-press); }
+.on-btn:focus-visible, .on-row:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.on-drop-title { margin: 0 0 var(--sp-8); font-size: var(--fs-11); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--text-2); }
+.on-drop-more { margin: var(--sp-4) 0 0; font-size: var(--fs-12); color: var(--text-2); }
+.on-list { list-style: none; margin: 0 0 var(--sp-8); padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); max-height: 50vh; overflow: auto; }
+.on-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8); align-items: center; width: 100%; min-height: 44px; padding: var(--sp-4) var(--sp-8); border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--fill); color: var(--text); font: inherit; font-size: var(--fs-12); text-align: left; cursor: pointer; }
+.on-row:hover { background: var(--fill-hover); }
+.on-row[data-state="error"] { border-color: var(--red); }
+.on-row-text { min-width: 0; }
+.on-row-text b { display: block; font-size: var(--fs-13); }
+.on-row-text span { display: block; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@keyframes on-grow {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .on-pill, .on-btn { transition: none; }
+  .on-call, .on-drop { animation: none; }
+}

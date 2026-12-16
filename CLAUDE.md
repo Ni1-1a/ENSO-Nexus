@@ -133,7 +133,9 @@ public/           index.html + app.js + styles.css, без фреймворка 
   hub.js          главная: список проектов, стол проекта, окно проекта, переключатель вида
   ntd.html + ntd.js + ntd.css  модуль 7 «Вопрос по нормам»: форма, ответ со статусами ссылок, вопросы проекта
   print.html + print.js + print.css  вкладка «Разбор PDF по форматам» вне каркаса проектов (дверь на главной рядом с офисом)
-  pixel-office.html + .js + .css, pixel-office-scene.js, -sprites.js, -font.js  скрытый «Офис» (/office): здание на Canvas, карточка, чат, директор
+  pixel-office.html + .js + .css, pixel-office-scene.js, -sprites.js, -font.js  скрытый «Офис» (/office): зал сверху на Canvas, сводка дня, карточка, чат, директор
+  pixel-office-sound.js         звуки офиса (Web Audio, по галочке «Звук»); общий офис людей — server/services/pixel-office/presence.js
+  pixel-office-notch.js + .css  «чёлка» офиса: плашка агентов у верхнего края, только по галочке (shell.js подгружает при флаге)
   boot.js         до отрисовки: тема и вид (data-theme, data-view) на всех страницах
   auth.js         вход по «Фамилия Имя», токен человека в X-User-Token
   viewer.js       SVG-viewer плана: зум, панорамирование, слои, выделения

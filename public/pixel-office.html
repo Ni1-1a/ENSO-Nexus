@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Офис — Enso-nexus</title>
-  <meta name="description" content="Агенты платформы как сотрудники офисного здания: этажи, карточки, журнал запусков, справка и запуск">
+  <meta name="description" content="Агенты платформы как сотрудники офиса: столы, карточки, сводка дня, журнал запусков, справка и запуск">
   <meta name="theme-color" content="#f3efe6">
   <link rel="stylesheet" href="tokens.css?v=1">
   <link rel="stylesheet" href="styles.css?v=62">
   <link rel="stylesheet" href="mod.css?v=8">
-  <link rel="stylesheet" href="pixel-office.css?v=3">
+  <link rel="stylesheet" href="pixel-office.css?v=6">
   <script src="boot.js?v=4"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'><rect width='100' height='100' rx='22' fill='%23F3EFE6' stroke='%23D8D0C0' stroke-width='2'/><rect x='24' y='20' width='52' height='60' fill='%23B95740'/><rect x='32' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='32' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='44' y='62' width='12' height='18' fill='%23F3EFE6'/></svg>">
 </head>
@@ -18,14 +18,15 @@
   <header id="po-bar" class="glass-bar">
     <a class="po-brand" href="/" title="На платформу">ENSO</a>
     <span class="po-title">Офис</span>
-    <nav class="po-lift" aria-label="Лифт">
-      <button type="button" class="po-lift-btn" data-floor="5" aria-label="Этаж 5, Разработчики">5</button>
-      <button type="button" class="po-lift-btn" data-floor="4" aria-label="Этаж 4, Дизайн">4</button>
-      <button type="button" class="po-lift-btn" data-floor="3" aria-label="Этаж 3, Прочие агенты">3</button>
-      <button type="button" class="po-lift-btn" data-floor="2" aria-label="Этаж 2, Финансовый отдел">2</button>
-      <button type="button" class="po-lift-btn" data-floor="1" aria-label="Этаж 1, Платформа ENSO Nexus">1</button>
+    <span id="po-count" class="po-count" aria-live="polite">Работают: 0</span>
+    <nav class="po-lift" aria-label="Отделы офиса">
+      <button type="button" class="po-lift-btn po-lift-facade" id="po-facade" aria-label="Весь офис, все отделы">Весь офис</button>
+      <button type="button" class="po-lift-btn" data-floor="5" aria-label="Отдел 5, Разработчики">5</button>
+      <button type="button" class="po-lift-btn" data-floor="4" aria-label="Отдел 4, Дизайн">4</button>
+      <button type="button" class="po-lift-btn" data-floor="3" aria-label="Отдел 3, Прочие агенты">3</button>
+      <button type="button" class="po-lift-btn" data-floor="2" aria-label="Отдел 2, Финансовый отдел">2</button>
+      <button type="button" class="po-lift-btn" data-floor="1" aria-label="Отдел 1, Платформа ENSO Nexus">1</button>
       <button type="button" class="po-lift-btn" data-floor="0">Холл</button>
-      <button type="button" class="po-lift-btn po-lift-facade" id="po-facade" aria-label="Фасад здания, все этажи">Фасад</button>
     </nav>
     <form id="po-search" class="po-search" role="search">
       <label class="po-sr" for="po-q">Поиск агента по имени или навыку</label>
@@ -33,6 +34,17 @@
       <button type="submit" class="btn btn-quiet btn-sm">Найти</button>
     </form>
     <span id="po-ai-badge" class="po-ai-badge" aria-live="polite">Нейросеть: определяется…</span>
+    <!-- «чёлка»: тёмная плашка у верхнего края всех страниц платформы; включается только этой галочкой -->
+    <label class="po-check" title="Тёмная плашка у верхнего края страниц платформы: кто работает, кто закончил и кто ждёт вас">
+      <input type="checkbox" id="po-notch-toggle">
+      <span>Показывать в чёлке</span>
+    </label>
+    <label class="po-check" title="Короткий сигнал, когда агент закончил, ждёт вас или в общий офис вошёл коллега">
+      <input type="checkbox" id="po-sound-toggle">
+      <span>Звук</span>
+    </label>
+    <button type="button" id="po-side-btn" class="btn btn-quiet btn-sm" aria-pressed="true">Сводка</button>
+    <button type="button" id="po-full-btn" class="btn btn-quiet btn-sm" aria-pressed="false">На весь экран</button>
     <button type="button" id="po-director-btn" class="btn btn-primary btn-sm">Директор</button>
   </header>
 
@@ -48,32 +60,66 @@
     <div class="po-row"><button type="submit" class="btn btn-primary btn-sm">Открыть офис</button></div>
   </form>
 
-  <main class="po-main" id="content">
-    <section class="po-stage" aria-label="Здание">
+  <main class="po-main" id="content" data-side="on">
+    <section class="po-stage" aria-label="Офис">
       <div class="po-stage-head">
-        <h1 id="po-h1">Офисное здание</h1>
-        <p id="po-sub" class="toolbar-note">Все агенты, которых вы создали, — на своих этажах. Выберите этаж лифтом или клавишами 1–5, Esc — назад к фасаду.</p>
+        <h1 id="po-h1">Весь офис</h1>
+        <p id="po-sub" class="toolbar-note">У каждого агента свой стол. Кто печатает — работает, кто встал — ждёт вас, кто закончил — ушёл за кофе. Отдел — кнопками сверху или клавишами 1–5, Esc — весь офис.</p>
       </div>
       <!-- состояние «ошибка» -->
       <p id="po-error" class="mod-error" role="alert" hidden></p>
-      <!-- здание рисуется сразу пустым (скелет повторяет итоговую раскладку, UI-14); подпись загрузки — поверх -->
+      <!-- зал рисуется сразу пустым (скелет повторяет итоговую раскладку, UI-14); подпись загрузки — поверх -->
       <div id="po-canvas-wrap" class="po-canvas-wrap" tabindex="0">
-        <canvas id="po-canvas" role="img" aria-label="Офисное здание в разрезе: пять этажей, шахта лифта и холл с директором"></canvas>
-        <p id="po-loading" class="po-loading hint" aria-live="polite">Здание загружается…</p>
+        <canvas id="po-canvas" role="img" aria-label="Офис сверху: столы агентов, переговорная с директором, кухня и лаунж"></canvas>
+        <p id="po-loading" class="po-loading hint" aria-live="polite">Офис загружается…</p>
         <div id="po-tip" class="po-tip" role="status" hidden></div>
       </div>
-      <!-- агенты выбранного этажа — те же персонажи кнопками: клавиатура и вспомогательные технологии -->
-      <div id="po-floor-list" class="po-chips" role="group" aria-label="Агенты этажа"></div>
+      <!-- карточки агентов — те же персонажи кнопками: клавиатура и вспомогательные технологии -->
+      <div id="po-floor-list" class="po-cards" role="group" aria-label="Агенты"></div>
       <!-- состояние «пусто»: что сделать дальше и кнопка (TX-8) -->
-      <p id="po-empty" class="empty-state" hidden>Здесь пока никто не работает. Создайте агента в Claude Code — он появится на этаже сам, или <button type="button" id="po-empty-director" class="btn btn-quiet btn-sm">спросите директора</button>, кто уже умеет нужное.</p>
+      <p id="po-empty" class="empty-state" hidden>Здесь пока никто не работает. Создайте агента в Claude Code — он появится за столом сам, или <button type="button" id="po-empty-director" class="btn btn-quiet btn-sm">спросите директора</button>, кто уже умеет нужное.</p>
     </section>
 
-    <section class="po-feed card" aria-label="Что происходило">
-      <h2>Что происходило</h2>
-      <p class="h2-note">Последние 20 запусков по всем агентам: из офиса, из Claude Code и из платформы.</p>
-      <ol id="po-feed" class="po-feed-list" tabindex="0"></ol>
-      <p id="po-feed-empty" class="empty-state" hidden>Запусков ещё не было. Откройте карточку агента и нажмите «Запустить».</p>
-    </section>
+    <aside id="po-side" class="po-side" aria-label="Сводка дня">
+      <!-- общий офис: кто из людей сейчас открыл эту страницу -->
+      <section class="po-side-block">
+        <h2>В офисе сейчас</h2>
+        <ul id="po-people" class="po-wait" aria-live="polite"></ul>
+        <p id="po-people-empty" class="po-side-note">Людей не видно. Назовитесь — коллеги увидят вас у лаунжа, а вы их.</p>
+        <form id="po-me-form" class="po-me">
+          <label class="po-sr" for="po-me-name">Ваше имя в общем офисе</label>
+          <input id="po-me-name" type="text" maxlength="24" autocomplete="nickname" placeholder="Например: Анна">
+          <button type="submit" id="po-me-save" class="btn btn-quiet btn-sm">Войти в офис</button>
+          <button type="button" id="po-me-leave" class="btn btn-quiet btn-sm" hidden>Выйти</button>
+        </form>
+      </section>
+      <section class="po-side-block">
+        <h2>Ждут вас</h2>
+        <ul id="po-wait" class="po-wait"></ul>
+        <p id="po-wait-empty" class="po-side-note">Сейчас никто не ждёт</p>
+      </section>
+      <section class="po-side-block">
+        <h2>Сегодня</h2>
+        <p class="po-big"><b id="po-today-n">0</b> <span id="po-today-unit">задач</span><span id="po-today-time"></span></p>
+        <div id="po-today-chart" class="po-chart" role="img" aria-label="Запуски сегодня по часам"></div>
+        <div class="po-chart-axis"><span>6:00</span><span>сейчас</span></div>
+        <ol id="po-week" class="po-week" aria-label="Запуски за семь дней"></ol>
+      </section>
+      <section class="po-side-block">
+        <h2>По агентам</h2>
+        <ul id="po-by-agent" class="po-bars"></ul>
+        <p id="po-by-agent-empty" class="po-side-note">Сегодня запусков ещё не было</p>
+      </section>
+      <section class="po-side-block po-feed" aria-label="Что происходило">
+        <h2>Что происходило</h2>
+        <ol id="po-feed" class="po-feed-list" tabindex="0"></ol>
+        <p id="po-feed-empty" class="po-side-note" hidden>Запусков ещё не было. Откройте карточку агента и нажмите «Запустить».</p>
+      </section>
+      <section class="po-side-block">
+        <h2>Лимиты</h2>
+        <ul id="po-limits" class="po-bars"></ul>
+      </section>
+    </aside>
   </main>
 
   <!-- ══════════ Карточка агента: панель справа, на телефоне — на весь экран ══════════ -->
@@ -235,7 +281,9 @@
 
   <script src="pixel-office-font.js?v=2"></script>
   <script src="pixel-office-sprites.js?v=2"></script>
-  <script src="pixel-office-scene.js?v=3"></script>
-  <script src="pixel-office.js?v=5"></script>
+  <script src="pixel-office-scene.js?v=5"></script>
+  <script src="pixel-office-sound.js?v=1"></script>
+  <script src="pixel-office-notch.js?v=2"></script>
+  <script src="pixel-office.js?v=7"></script>
 </body>
 </html>

@@ -869,3 +869,42 @@ test('промты офиса существуют и содержат блок�
   }
   assert.match(prompts.load('pixel-office-help', { card: '{"a":1}', runs: 'нет' }), /\{"a":1\}/);
 });
+
+/* ---------- общий офис: присутствие людей ---------- */
+
+test('общий офис: отметка присутствия видна в этажах, имя чистится, запись гаснет без отметок', async () => {
+  const presence = office.presence;
+  presence.reset();
+  const bad = await api('/office/api/presence', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ id: 'tab-12345678', name: '   ' }) });
+  assert.strictEqual(bad.status, 422);
+  const noId = await api('/office/api/presence', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ id: 'x', name: 'Анна' }) });
+  assert.strictEqual(noId.status, 422);
+  const ok = await api('/office/api/presence', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ id: 'tab-12345678', name: ' <b>Анна</b>  Петрова ', floor: 5, agentId: alphaId }) });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(ok.body.people.length, 1);
+  assert.strictEqual(ok.body.people[0].name, 'bАнна/b Петрова');
+  assert.strictEqual(ok.body.people[0].floor, 5);
+  assert.strictEqual(ok.body.people[0].agentId, alphaId);
+  await api('/office/api/presence', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ id: 'tab-87654321', name: 'Борис', floor: 'нет' }) });
+  const floorsRes = await api('/office/api/floors');
+  assert.deepStrictEqual(floorsRes.body.people.map((p) => p.name), ['bАнна/b Петрова', 'Борис']);
+  assert.strictEqual(floorsRes.body.people[1].floor, null);
+  // «этаж не выбран» приходит как null и не превращается в холл (этаж 0)
+  assert.strictEqual(presence.touch({ id: 'tab-11112222', name: 'Вера', floor: null }).floor, null);
+  assert.strictEqual(presence.touch({ id: 'tab-11112222', name: 'Вера', floor: 0 }).floor, 0);
+  presence.leave('tab-11112222');
+  // без отметок запись пропадает сама
+  assert.strictEqual(presence.list(Date.now() + presence.TTL_MS + 1000).length, 0);
+  presence.touch({ id: 'tab-12345678', name: 'Анна' });
+  const left = await api('/office/api/presence/tab-12345678', { method: 'DELETE' });
+  assert.strictEqual(left.body.people.length, 0);
+});
+
+test('общий офис: потолок числа людей — новая отметка сверх него отклоняется, знакомая проходит', () => {
+  const presence = office.presence;
+  presence.reset();
+  for (let i = 0; i < presence.MAX_PEOPLE; i++) presence.touch({ id: `tab-${String(i).padStart(8, '0')}`, name: `Гость ${i}` });
+  assert.throws(() => presence.touch({ id: 'tab-overflow1', name: 'Лишний' }), (err) => err.status === 429);
+  assert.doesNotThrow(() => presence.touch({ id: 'tab-00000003', name: 'Гость 3' }));
+  presence.reset();
+});

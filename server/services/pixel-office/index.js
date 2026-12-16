@@ -19,6 +19,7 @@ const runs = require('./runs');
 const runner = require('./runner');
 const chat = require('./chat');
 const scanner = require('./scanner');
+const presence = require('./presence');
 
 let timer = null;
 const watchers = [];
@@ -109,4 +110,4 @@ function status() {
   };
 }
 
-module.exports = { init, shutdown, status, scanLocal, registry, runs, runner, chat, floors, scanner, db: dbModule };
+module.exports = { init, shutdown, status, scanLocal, registry, runs, runner, chat, floors, scanner, presence, db: dbModule };

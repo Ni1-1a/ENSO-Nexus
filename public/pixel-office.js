@@ -23,7 +23,8 @@
   const state = {
     floors: [], agents: new Map(), feed: [], limits: null, models: [], defaultModel: '', runner: false, machine: '',
     agent: null, tab: 'overview', mode: 'help', helpHistory: new Map(), runSession: new Map(), streaming: null, runId: null,
-    directorHistory: [], pollTimer: null, lastFocus: null, targetFloor: null,
+    directorHistory: [], pollTimer: null, statsTimer: null, lastFocus: null, targetFloor: null, weekRuns: [],
+    people: [], peopleLoaded: false, myName: '', prevStates: null, presenceTimer: null,
   };
   let scene = null;
 
@@ -72,6 +73,11 @@
     return m < 60 ? `${m} мин ${s % 60} с` : `${Math.floor(m / 60)} ч ${m % 60} мин`;
   }
   const fmtNum = (n) => Number(n || 0).toLocaleString('ru-RU');
+  /** Длительность для сводки: без секунд — «46 мин», «3 ч 30 мин». */
+  function fmtSpan(ms) {
+    const m = Math.max(1, Math.round((ms || 0) / 60000));
+    return m < 60 ? `${m} мин` : `${Math.floor(m / 60)} ч ${m % 60} мин`;
+  }
 
   const KEY_STORE = 'enso-office-access';
   let accessKey = '';
@@ -185,11 +191,14 @@
       state.machine = body.machine;
       state.agents = new Map();
       for (const f of body.floors) for (const a of f.agents) state.agents.set(a.id, a);
-      scene.setData({ floors: body.floors, directorState: 'free' });
+      scene.setData({ floors: body.floors, directorState: 'free', stats: sceneStats() });
+      notifyChanges();
+      applyPeople(body.people);
       $('po-loading').hidden = true;
       $('po-error').hidden = true;
       renderFloorChips();
       renderFeed();
+      renderSide();
       if (state.agent && state.agents.has(state.agent.id)) {
         const fresh = state.agents.get(state.agent.id);
         if (fresh.state !== state.agent.state || (fresh.lastRun && (!state.agent.lastRun || fresh.lastRun.id !== state.agent.lastRun.id))) {
@@ -201,7 +210,7 @@
       $('po-loading').hidden = true;
       if (!quiet || !state.floors.length) {
         const why = err.message.replace(/\.$/, '');
-        $('po-error').textContent = /Повторите через минуту/.test(why) ? `Здание не загрузилось: сервер не отвечает — повторите через минуту.` : `Здание не загрузилось: ${why.charAt(0).toLowerCase()}${why.slice(1)} — обновите страницу или повторите позже.`;
+        $('po-error').textContent = /Повторите через минуту/.test(why) ? `Офис не загрузился: сервер не отвечает — повторите через минуту.` : `Офис не загрузился: ${why.charAt(0).toLowerCase()}${why.slice(1)} — обновите страницу или повторите позже.`;
         $('po-error').hidden = false;
       }
     }
@@ -228,39 +237,203 @@
   function showFacade() {
     state.targetFloor = null;
     scene.showFacade();
-    $('po-h1').textContent = 'Офисное здание';
-    $('po-sub').textContent = 'Все агенты, которых вы создали, — на своих этажах. Выберите этаж лифтом или клавишами 1–5, Esc — назад к фасаду.';
+    $('po-h1').textContent = 'Весь офис';
+    $('po-sub').textContent = 'У каждого агента свой стол. Кто печатает — работает, кто встал — ждёт вас, кто закончил — ушёл за кофе. Отдел — кнопками сверху или клавишами 1–5, Esc — весь офис.';
     setLiftButtons();
     renderFloorChips();
+  }
+
+  /** Сколько прошло с момента iso: «5 мин», «2 ч», «3 дн». */
+  function ago(iso) {
+    const t = Date.parse(iso || '');
+    if (!Number.isFinite(t)) return '';
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 1) return 'только что';
+    if (m < 60) return `${m} мин`;
+    if (m < 60 * 24) return `${Math.floor(m / 60)} ч`;
+    return `${Math.floor(m / 1440)} дн`;
+  }
+
+  /** Чем агент занят — одной строкой: для карточки, подсказки и «чёлки». */
+  function doingOf(a) {
+    const gist = a.lastRun && a.lastRun.gist ? a.lastRun.gist : '';
+    if (a.state === 'working') return gist || 'выполняет поручение';
+    if (a.state === 'error') return gist ? `не справился: ${gist}` : 'последний запуск завершился ошибкой';
+    if (a.state === 'removed') return 'файл агента пропал из источника';
+    if (a.state === 'disabled') return 'отключён';
+    return gist || a.purpose || 'ждёт поручения';
+  }
+
+  const STATE_ORDER = { error: 0, working: 1, new: 2, free: 3, disabled: 4, removed: 5 };
+
+  /** Карточка агента под залом: кнопка-заголовок открывает карточку, ниже — чем занят и действия. */
+  function agentCard(a) {
+    const when = a.state === 'working' ? (a.lastRun ? ago(a.lastRun.startedAt) : '') : (a.lastRun ? ago(a.lastRun.finishedAt || a.lastRun.startedAt) : '');
+    return h('article', { class: 'po-acard', 'data-state': a.state },
+      h('button', {
+        class: 'po-chip', type: 'button', 'data-state': a.state, 'aria-pressed': state.agent && state.agent.id === a.id ? 'true' : 'false',
+        title: `${a.purpose || a.name} · ${a.source === 'builtin' ? 'встроен в Claude Code' : a.model}`, onclick: () => openCard(a.id),
+      }, miniCanvas(a.id, a.state, 28), h('span', { class: 'po-chip-name', text: a.name }), h('span', { class: 'po-chip-state', text: STATE_RU[a.state] || a.state })),
+      h('p', { class: 'po-acard-gist', text: doingOf(a) }),
+      h('div', { class: 'po-acard-foot' },
+        h('span', { class: 'po-acard-time', text: when }),
+        h('button', { class: 'btn btn-quiet btn-sm', type: 'button', text: 'Спросить', 'aria-label': `Спросить: ${a.name}`, onclick: () => openCard(a.id, 'chat') }),
+        h('button', { class: 'btn btn-quiet btn-sm', type: 'button', text: 'Открыть', 'aria-label': `Открыть карточку: ${a.name}`, onclick: () => openCard(a.id) })));
   }
 
   function renderFloorChips() {
     const box = $('po-floor-list');
     box.replaceChildren();
     const empty = $('po-empty');
-    // фишки показывают целевой этаж сразу, не дожидаясь конца анимации лифта
     const current = state.targetFloor !== null && state.targetFloor !== undefined ? state.targetFloor : (scene.view === 'floor' ? scene.floor : null);
-    if (current === null) { empty.hidden = true; return; }
-    const floor = state.floors.find((f) => f.n === current);
-    const agents = floor ? floor.agents : [];
-    empty.hidden = agents.length > 0 || current === 0;
-    if (current === 0) {
-      box.append(h('button', { class: 'po-chip', type: 'button', onclick: openDirector }, miniCanvas('director', 'free', 20), 'Директор здания', h('span', { class: 'po-chip-state', text: 'в холле' })));
-      // встроенные агенты Claude Code сидят в холле рядом с директором
-      for (const a of agents.filter((x) => x.source !== 'director')) {
-        box.append(h('button', {
-          class: 'po-chip', type: 'button', 'data-state': a.state, 'aria-pressed': state.agent && state.agent.id === a.id ? 'true' : 'false',
-          title: `${a.purpose || a.name} · встроен в Claude Code`, onclick: () => openCard(a.id),
-        }, miniCanvas(a.id, a.state, 20), a.name, h('span', { class: 'po-chip-state', text: STATE_RU[a.state] || a.state })));
-      }
-      return;
+    const all = [];
+    for (const f of state.floors) if (current === null || f.n === current) for (const a of f.agents) if (a.source !== 'director') all.push(a);
+    all.sort((p, q) => (STATE_ORDER[p.state] ?? 9) - (STATE_ORDER[q.state] ?? 9) || p.name.localeCompare(q.name, 'ru'));
+    empty.hidden = current === null || current === 0 || all.length > 0;
+    if (current === 0 || current === null) {
+      box.append(h('article', { class: 'po-acard', 'data-state': 'free' },
+        h('button', { class: 'po-chip', type: 'button', onclick: openDirector }, miniCanvas('director', 'free', 28), h('span', { class: 'po-chip-name', text: 'Директор здания' }), h('span', { class: 'po-chip-state', text: 'в переговорной' })),
+        h('p', { class: 'po-acard-gist', text: 'Скажет, к кому идти. Сам задачи не выполняет.' }),
+        h('div', { class: 'po-acard-foot' }, h('span', { class: 'po-acard-time' }), h('button', { class: 'btn btn-quiet btn-sm', type: 'button', text: 'Спросить', 'aria-label': 'Спросить директора', onclick: openDirector }))));
     }
-    for (const a of agents) {
-      box.append(h('button', {
-        class: 'po-chip', type: 'button', 'data-state': a.state, 'aria-pressed': state.agent && state.agent.id === a.id ? 'true' : 'false',
-        title: `${a.purpose || a.name} · ${a.model}`, onclick: () => openCard(a.id),
-      }, miniCanvas(a.id, a.state, 20), a.name, h('span', { class: 'po-chip-state', text: STATE_RU[a.state] || a.state })));
+    for (const a of all) box.append(agentCard(a));
+  }
+
+  /* ---------- сводка дня: панель справа и табло на стене зала ---------- */
+
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const pct = (used, cap) => (cap > 0 ? Math.max(0, Math.min(100, Math.round((used / cap) * 100))) : 0);
+
+  /** Числа дня из журнала за неделю: считаются в браузере, сервер отдаёт только записи. */
+  function dayStats() {
+    const today = dayKey(new Date());
+    const hourly = new Array(24).fill(0);
+    const week = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); week.push({ key: dayKey(d), label: WEEKDAYS[d.getDay()], n: 0 }); }
+    const byAgent = new Map();
+    let done = 0;
+    let total = 0;
+    let ms = 0;
+    for (const r of state.weekRuns) {
+      const d = new Date(r.startedAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const slot = week.find((w) => w.key === dayKey(d));
+      if (slot) slot.n++;
+      if (dayKey(d) !== today) continue;
+      total++;
+      hourly[d.getHours()]++;
+      if (r.status === 'done') done++;
+      ms += r.durationMs || 0;
+      const cur = byAgent.get(r.agentId) || { id: r.agentId, n: 0, ms: 0 };
+      cur.n++; cur.ms += r.durationMs || 0;
+      byAgent.set(r.agentId, cur);
     }
+    return { done, total, ms, hourly, week, byAgent: [...byAgent.values()].sort((p, q) => q.ms - p.ms || q.n - p.n).slice(0, 5) };
+  }
+
+  function sceneStats() {
+    const s = dayStats();
+    const l = state.limits || {};
+    let working = 0;
+    for (const a of state.agents.values()) if (a.state === 'working') working++;
+    return { doneToday: s.done, hourly: s.hourly, hourPct: pct(l.hourRuns, l.runsPerHour), weekPct: Math.max(pct(l.weekTokensUsed, l.weekTokens), pct(l.weekUsdUsed, l.weekUsd)), working };
+  }
+
+  function taskWord(n) {
+    const r10 = n % 10;
+    const r100 = n % 100;
+    if (r10 === 1 && r100 !== 11) return 'задача';
+    if (r10 >= 2 && r10 <= 4 && (r100 < 12 || r100 > 14)) return 'задачи';
+    return 'задач';
+  }
+
+  const SVG = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+
+  /** Кривая «сегодня по часам» с 6:00 до текущего часа. */
+  function renderChart(hourly) {
+    const box = $('po-today-chart');
+    const nowH = new Date().getHours();
+    const from = Math.min(6, nowH);
+    const pts = hourly.slice(from, nowH + 1);
+    const max = Math.max(1, ...pts);
+    const W = 280;
+    const H = 72;
+    const step = pts.length > 1 ? W / (pts.length - 1) : W;
+    const xy = pts.map((v, i) => [Math.round(i * step), Math.round(H - 6 - (v / max) * (H - 14))]);
+    if (xy.length === 1) xy.push([W, xy[0][1]]);
+    const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    root.append(svg('path', { class: 'po-chart-area', d: `${line} L${W} ${H} L0 ${H} Z` }), svg('path', { class: 'po-chart-line', d: line }), svg('circle', { class: 'po-chart-dot', cx: xy[xy.length - 1][0] - 2, cy: xy[xy.length - 1][1], r: 3 }));
+    box.replaceChildren(root);
+    box.setAttribute('aria-label', `Запуски сегодня по часам: всего ${pts.reduce((p, q) => p + q, 0)}, в текущем часу ${pts[pts.length - 1] || 0}`);
+  }
+
+  function barRow(label, value, share, tone) {
+    return h('li', { class: 'po-bar', 'data-tone': tone || '' },
+      h('span', { class: 'po-bar-label', text: label }), h('span', { class: 'po-bar-value', text: value }),
+      h('span', { class: 'po-bar-track', 'aria-hidden': 'true' }, h('span', { class: 'po-bar-fill', style: `width:${Math.max(0, Math.min(100, share))}%` })));
+  }
+
+  function renderSide() {
+    const s = dayStats();
+    // ждут вас: агенты, чей последний запуск завершился ошибкой
+    const waitBox = $('po-wait');
+    const waiting = [...state.agents.values()].filter((a) => a.state === 'error');
+    waitBox.replaceChildren();
+    $('po-wait-empty').hidden = waiting.length > 0;
+    for (const a of waiting) {
+      waitBox.append(h('li', null, h('button', { class: 'po-wait-item', type: 'button', onclick: () => openCard(a.id, 'journal') },
+        miniCanvas(a.id, a.state, 28), h('span', null, h('b', { text: a.name }), h('span', { class: 'po-wait-why', text: doingOf(a) })))));
+    }
+    let working = 0;
+    for (const a of state.agents.values()) if (a.state === 'working') working++;
+    $('po-count').textContent = `Работают: ${working}${waiting.length ? ` · ждут вас: ${waiting.length}` : ''}`;
+    // сегодня
+    $('po-today-n').textContent = fmtNum(s.total);
+    $('po-today-unit').textContent = taskWord(s.total);
+    $('po-today-time').textContent = s.ms ? ` · ${fmtSpan(s.ms)}` : '';
+    renderChart(s.hourly);
+    const weekBox = $('po-week');
+    weekBox.replaceChildren();
+    const weekMax = Math.max(1, ...s.week.map((w) => w.n));
+    s.week.forEach((w, i) => weekBox.append(h('li', { class: 'po-week-day', 'aria-current': i === s.week.length - 1 ? 'true' : null, title: `${w.label}: запусков ${w.n}` },
+      h('span', { class: 'po-week-n', text: String(w.n) }), h('span', { class: 'po-week-col', style: `height:${4 + Math.round((w.n / weekMax) * 28)}px` }), h('span', { class: 'po-week-label', text: w.label }))));
+    // по агентам
+    const byBox = $('po-by-agent');
+    byBox.replaceChildren();
+    $('po-by-agent-empty').hidden = s.byAgent.length > 0;
+    const top = Math.max(1, ...s.byAgent.map((x) => x.ms || x.n));
+    for (const x of s.byAgent) {
+      const agent = state.agents.get(x.id);
+      byBox.append(barRow(agent ? agent.name : 'агент вне реестра', x.ms ? fmtSpan(x.ms) : `${x.n} зап.`, ((x.ms || x.n) / top) * 100));
+    }
+    // лимиты
+    const l = state.limits || {};
+    const limBox = $('po-limits');
+    limBox.replaceChildren();
+    const tone = (p) => (p >= 90 ? 'red' : p >= 70 ? 'orange' : '');
+    if (l.runsPerHour > 0) { const p = pct(l.hourRuns, l.runsPerHour); limBox.append(barRow('Запусков за час', `${l.hourRuns} из ${l.runsPerHour}`, p, tone(p))); }
+    if (l.weekTokens > 0) { const p = pct(l.weekTokensUsed, l.weekTokens); limBox.append(barRow('Токены за 7 дней', `${p}%`, p, tone(p))); }
+    if (l.weekUsd > 0) { const p = pct(l.weekUsdUsed, l.weekUsd); limBox.append(barRow('Расход за 7 дней', `${p}%`, p, tone(p))); }
+    if (!limBox.children.length) limBox.append(h('li', { class: 'po-side-note', text: 'Потолки не заданы' }));
+    if (scene.setStats) scene.setStats(sceneStats());
+  }
+
+  /** Журнал за семь дней — для сводки; раз в полминуты, ошибки не шумят. */
+  async function loadStats() {
+    try {
+      const from = new Date(Date.now() - 7 * 86400_000);
+      from.setHours(0, 0, 0, 0);
+      const body = await api(`/runs?from=${encodeURIComponent(from.toISOString())}&limit=500`);
+      state.weekRuns = body.runs || [];
+      renderSide();
+    } catch { /* сводка останется прежней, здание работает */ }
   }
 
   function renderFeed() {
@@ -289,10 +462,16 @@
     const wrap = $('po-canvas-wrap');
     const rect = wrap.getBoundingClientRect();
     tip.replaceChildren();
-    if (hit.kind === 'agent') {
+    if (hit.kind === 'person') {
+      tip.dataset.state = 'free';
+      tip.append(h('b', { text: hit.person.me ? `${hit.person.name} (вы)` : hit.person.name }), h('span', { text: `${whereOf(hit.person)} · в офисе ${ago(hit.person.since)}` }));
+    } else if (hit.kind === 'agent') {
       const a = hit.agent;
-      tip.append(h('b', { text: a.name }), h('span', { text: a.purpose || '' }), h('br'), h('span', { class: 'po-tip-model', text: `${STATE_RU[a.state] || a.state} · ${a.source === 'builtin' ? 'нейросеть сессии' : a.model}` }));
+      const when = a.lastRun ? ago(a.state === 'working' ? a.lastRun.startedAt : (a.lastRun.finishedAt || a.lastRun.startedAt)) : '';
+      tip.dataset.state = a.state;
+      tip.append(h('b', { text: a.name }), h('span', { text: `${STATE_RU[a.state] || a.state}${when ? ` · ${when}` : ''}` }), h('br'), h('span', { class: 'po-tip-model', text: `${doingOf(a)} · ${a.source === 'builtin' ? 'нейросеть сессии' : a.model}` }));
     } else {
+      tip.dataset.state = 'free';
       tip.append(h('b', { text: 'Директор здания' }), h('span', { text: 'Подскажет, к кому идти' }));
     }
     tip.hidden = false;
@@ -305,7 +484,136 @@
   function onClick(hit) {
     if (hit.kind === 'agent') openCard(hit.agent.id);
     else if (hit.kind === 'director') openDirector();
-    else if (hit.kind === 'floor') { if (scene.view === 'facade') goToFloor(hit.floor); }
+  }
+
+  /* ---------- вид страницы: сводка, весь экран, «чёлка» ---------- */
+
+  const SIDE_STORE = 'enso-office-side';
+  const NOTCH_STORE = 'enso-office-notch';
+  const BASE_STORE = 'enso-office-base';
+  const stored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const store = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* приватный режим */ } };
+
+  function setSide(on) {
+    $('content').dataset.side = on ? 'on' : 'off';
+    $('po-side-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    store(SIDE_STORE, on ? '1' : '0');
+    if (scene) scene.resize();
+  }
+
+  async function toggleFull() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { toast('Браузер не дал открыть офис на весь экран'); }
+  }
+
+  /** Галочка «Показывать в чёлке»: плашка появляется на всех страницах платформы в этом браузере. */
+  function setNotch(on) {
+    store(NOTCH_STORE, on ? '1' : null);
+    store(BASE_STORE, BASE);
+    $('po-notch-toggle').checked = on;
+    if (!window.OfficeNotch) return;
+    if (on) window.OfficeNotch.enable(); else window.OfficeNotch.disable();
+  }
+
+  /* ---------- звук ---------- */
+
+  /** Сигнал, когда агент закончил или его запуск упал: сравнение с прошлым опросом. */
+  function notifyChanges() {
+    const now = new Map();
+    let kind = '';
+    for (const a of state.agents.values()) {
+      const run = a.lastRun ? a.lastRun.id : '';
+      now.set(a.id, { state: a.state, run });
+      const was = state.prevStates && state.prevStates.get(a.id);
+      if (!was) continue;
+      if (a.state === 'error' && (was.state !== 'error' || was.run !== run)) kind = 'error';
+      else if (!kind && was.state === 'working' && a.state !== 'working' && a.lastRun && a.lastRun.status === 'done') kind = 'done';
+    }
+    state.prevStates = now;
+    if (kind && window.OfficeSound) window.OfficeSound.play(kind);
+  }
+
+  function setSound(on) {
+    $('po-sound-toggle').checked = on;
+    if (!window.OfficeSound) return;
+    window.OfficeSound.set(on);
+    if (on) window.OfficeSound.play('done', { force: true });
+  }
+
+  /* ---------- общий офис: кто из людей сейчас здесь ---------- */
+
+  const NAME_STORE = 'enso-office-name';
+  const ME_STORE = 'enso-office-me';
+  const PRESENCE_MS = 15000;
+
+  /** Идентификатор этого браузера в общем офисе: случайный, хранится локально. */
+  function myId() {
+    let id = stored(ME_STORE) || '';
+    if (!/^[\w-]{8,40}$/.test(id)) {
+      id = `p-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+      store(ME_STORE, id);
+    }
+    return id;
+  }
+
+  function whereOf(p) {
+    const agent = p.agentId ? state.agents.get(p.agentId) : null;
+    if (agent) return `у агента ${agent.name}`;
+    if (p.floor === null || p.floor === undefined) return 'в зале';
+    return p.floor === 0 ? 'в холле' : `в отделе ${p.floor}`;
+  }
+
+  function renderPeople() {
+    const box = $('po-people');
+    const me = state.myName ? myId() : '';
+    box.replaceChildren();
+    for (const p of state.people) {
+      box.append(h('li', { class: 'po-person' }, miniCanvas(`person:${p.id}`, 'free', 28),
+        h('span', null, h('b', { text: p.id === me ? `${p.name} (вы)` : p.name }), h('span', { class: 'po-wait-why', text: `${whereOf(p)} · ${ago(p.since)}` }))));
+    }
+    $('po-people-empty').hidden = state.people.length > 0;
+    $('po-me-leave').hidden = !state.myName;
+    $('po-me-save').textContent = state.myName ? 'Сменить имя' : 'Войти в офис';
+  }
+
+  function applyPeople(list) {
+    const people = Array.isArray(list) ? list : [];
+    const me = state.myName ? myId() : '';
+    const known = new Set(state.people.map((p) => p.id));
+    const arrived = state.peopleLoaded && people.some((p) => p.id !== me && !known.has(p.id));
+    state.peopleLoaded = true;
+    state.people = people;
+    if (scene.setPeople) scene.setPeople(people.map((p) => ({ ...p, me: p.id === me })));
+    renderPeople();
+    if (arrived && window.OfficeSound) window.OfficeSound.play('join');
+  }
+
+  /** Отметка «я здесь»: раз в четверть минуты, пока человек назвался и вкладка видна. */
+  async function sendPresence() {
+    if (!state.myName || document.hidden) return;
+    try {
+      const floor = state.targetFloor !== null && state.targetFloor !== undefined ? state.targetFloor : null;
+      const body = await api('/presence', { method: 'POST', body: JSON.stringify({ id: myId(), name: state.myName, floor, agentId: state.agent ? state.agent.id : '' }) }, false);
+      applyPeople(body.people);
+    } catch { /* присутствие не мешает работе: следующая отметка повторит */ }
+  }
+
+  async function setMyName(name) {
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    const had = state.myName;
+    state.myName = clean;
+    store(NAME_STORE, clean || null);
+    $('po-me-name').value = clean;
+    if (clean) {
+      await sendPresence();
+      toast(`Вы в общем офисе как «${clean}»: коллеги видят вас у лаунжа`);
+    } else if (had) {
+      try { const body = await api(`/presence/${encodeURIComponent(myId())}`, { method: 'DELETE' }, false); applyPeople(body.people); } catch { /* запись погаснет сама */ }
+      toast('Вы вышли из общего офиса: коллеги вас больше не видят');
+    }
+    renderPeople();
   }
 
   /* ---------- карточка ---------- */
@@ -807,6 +1115,31 @@
     $('po-search').addEventListener('submit', search);
     $('po-director-btn').addEventListener('click', openDirector);
     $('po-empty-director').addEventListener('click', openDirector);
+    $('po-side-btn').addEventListener('click', () => setSide($('content').dataset.side !== 'on'));
+    $('po-full-btn').addEventListener('click', toggleFull);
+    document.addEventListener('fullscreenchange', () => {
+      const on = !!document.fullscreenElement;
+      document.body.dataset.full = on ? 'on' : 'off';
+      $('po-full-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+      $('po-full-btn').textContent = on ? 'Свернуть' : 'На весь экран';
+      scene.resize();
+    });
+    $('po-notch-toggle').addEventListener('change', (e) => { setNotch(e.target.checked); toast(e.target.checked ? 'Чёлка включена: плашка видна на всех страницах платформы в этом браузере' : 'Чёлка выключена'); });
+    $('po-sound-toggle').addEventListener('change', (e) => { setSound(e.target.checked); toast(e.target.checked ? 'Звук включён: сигнал, когда агент закончил, ждёт вас или в офис вошёл коллега' : 'Звук выключен'); });
+    $('po-me-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('po-me-name').value.trim();
+      if (!name) { toast('Напишите имя, под которым вас увидят коллеги'); $('po-me-name').focus(); return; }
+      setMyName(name);
+    });
+    $('po-me-leave').addEventListener('click', () => setMyName(''));
+    // уходя со страницы, человек сразу пропадает из общего офиса
+    window.addEventListener('pagehide', () => {
+      if (!state.myName) return;
+      try { fetch(`${API}/presence/${encodeURIComponent(myId())}`, { method: 'DELETE', keepalive: true, headers: accessHeaders() }); } catch { /* запись погаснет сама */ }
+    });
+    // «чёлка» просит открыть агента или зал
+    window.addEventListener('office-notch-open', (e) => { const id = e.detail && e.detail.agentId; if (id) openCard(id, e.detail.tab || 'overview'); else $('po-canvas-wrap').scrollIntoView({ block: 'center' }); });
     $('toast').addEventListener('click', () => { $('toast').hidden = true; });
     $('toast').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); $('toast').hidden = true; } });
     $('po-card-close').addEventListener('click', closePanels);
@@ -850,10 +1183,23 @@
     scene = window.PixelScene.create($('po-canvas'), { onHover, onClick, reducedMotion: reduced });
     wire();
     loadAiBadge();
+    setSide(stored(SIDE_STORE) !== '0');
+    $('po-notch-toggle').checked = stored(NOTCH_STORE) === '1';
+    if (stored(NOTCH_STORE) === '1') store(BASE_STORE, BASE);
+    $('po-sound-toggle').checked = !!(window.OfficeSound && window.OfficeSound.enabled());
+    state.myName = (stored(NAME_STORE) || '').slice(0, 24);
+    $('po-me-name').value = state.myName;
     await loadFloors();
     setLiftButtons();
+    loadStats();
+    sendPresence();
+    state.presenceTimer = setInterval(sendPresence, PRESENCE_MS);
     state.pollTimer = setInterval(() => { if (!document.hidden) loadFloors({ quiet: true }); }, POLL_MS);
-    window.__pixelOffice = { state, scene, goToFloor, showFacade, openCard, openDirector, loadFloors };
+    state.statsTimer = setInterval(() => { if (!document.hidden) loadStats(); }, 30000);
+    window.__pixelOffice = { state, scene, goToFloor, showFacade, openCard, openDirector, loadFloors, loadStats, setSide, setNotch, setSound, setMyName, sendPresence };
+    // переход из «чёлки» с другой страницы: /office?agent=<id>
+    const wanted = new URLSearchParams(location.search).get('agent');
+    if (wanted && state.agents.has(wanted)) { scene.highlight(wanted); openCard(wanted); }
   }
 
   document.addEventListener('DOMContentLoaded', init);

@@ -16,6 +16,18 @@
  * каркас дождётся токена сам.
  */
 (function () {
+  // «Чёлка» офиса (14.12.2026): плашка агентов у верхнего края. Подгружается только там,
+  // где человек сам включил её галочкой на странице офиса (флаг в localStorage этого браузера).
+  try {
+    if (localStorage.getItem('enso-office-notch') === '1' && !document.querySelector('script[data-office-notch]')) {
+      const notch = document.createElement('script');
+      notch.src = '/pixel-office-notch.js?v=2';
+      notch.dataset.officeNotch = '1';
+      document.head.append(notch);
+    }
+  } catch { /* приватный режим: без плашки */ }
+})();
+(function () {
   const VIEW_KEY = 'enso-pilot1-view';
   const VIEWS = { a: 'Досье', b: 'Стол проекта', c: 'Лента', d: 'Штамп' };
   const DEFAULT_VIEW = 'b';

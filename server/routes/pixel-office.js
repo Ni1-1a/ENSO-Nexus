@@ -13,7 +13,7 @@ const config = require('../config');
 const { rateLimit, logErrorResponses, wrap } = require('../middleware');
 const office = require('../services/pixel-office');
 
-const { registry, runs, runner, chat } = office;
+const { registry, runs, runner, chat, presence } = office;
 const PAGE = path.join(__dirname, '..', '..', 'public', 'pixel-office.html');
 
 const router = express.Router();
@@ -59,7 +59,7 @@ router.get('/api/status', (req, res) => {
 
 router.get('/api/floors', (req, res, next) => {
   try {
-    res.json({ ok: true, floors: registry.floorsWithAgents(), feed: runs.recent(20), limits: runs.limits(), machine: config.officeMachine, runner: config.officeRunner });
+    res.json({ ok: true, floors: registry.floorsWithAgents(), feed: runs.recent(20), limits: runs.limits(), machine: config.officeMachine, runner: config.officeRunner, people: presence.list() });
   } catch (err) { next(err); }
 });
 
@@ -97,6 +97,21 @@ router.post('/api/agents/:id/write-model', (req, res, next) => {
     const out = registry.requestFileModel(req.params.id, { localMachine: config.officeMachine, writer: office.scanner.writeModelToFile });
     res.json({ ok: true, ...out, agent: registry.get(req.params.id) });
   } catch (err) { next(err); }
+});
+
+/* ---------------- общий офис: кто из людей сейчас здесь ---------------- */
+
+/** Отметка присутствия от открытой страницы; в ответ — все, кто сейчас в офисе. */
+router.post('/api/presence', express.json({ limit: '4kb' }), (req, res, next) => {
+  try {
+    const me = presence.touch(req.body);
+    res.json({ ok: true, me: me.id, people: presence.list() });
+  } catch (err) { next(err); }
+});
+
+router.delete('/api/presence/:id', (req, res) => {
+  presence.leave(req.params.id);
+  res.json({ ok: true, people: presence.list() });
 });
 
 /* ---------------- поток событий ---------------- */
