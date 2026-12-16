@@ -631,7 +631,7 @@ test('Б3 (REST): Н1–Н5 на синтетике — объём, «Листо
   assert.deepStrictEqual([n2.codes.found, n2.codes.expected, n2.severity, n2.verification, n2.ntd, n2.ntd_clause], [5, 2, 'major', 'needs_human', 'ГОСТ Р 21.101-2026', 'приложение Е (графа 8)']);
   assert.match(n2.wording, /указано 5, а в документе 2 л\./);
   assert.match(n2.wording, /21\.101-2026, приложение Е, графа 8/);
-  assert.match(n2.ntd_quote, /графе 8 - общее количество листов/);
+  assert.match(n2.ntd_quote, /графе 8 — общее количество листов/);
   const scan = r.findings.find((f) => f.location.tome === '03 ОВ');
   assert.strictEqual(scan.codes.reason, 'no_text_layer');
   assert.match(scan.wording, /нет текстового слоя/);
