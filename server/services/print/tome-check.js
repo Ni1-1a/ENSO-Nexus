@@ -303,7 +303,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           if (d.hasHeader && actual > 1) {
             push(finding({
               ntdKey: 'sheets', severity: 'minor', verification: 'needs_human', file: tome.name, page: d.firstPage, sheet: d.firstPage,
-              wording: `Лист ${d.firstPage} тома «${tome.title}»: графа «Листов» первого листа документа не заполнена, в документе ${actual} л. (ГОСТ Р 21.101-2026, приложение Ж, графа 8).`,
+              wording: `Лист ${d.firstPage} тома «${tome.title}»: графа «Листов» первого листа документа не заполнена, в документе ${actual} л. (ГОСТ Р 21.101-2026, приложение Е, графа 8).`,
               fix: 'Заполнить графу «Листов» на первом листе документа.',
               codes: { check: 'Н2', found: null, expected: actual, firstPage: d.firstPage },
             }));
@@ -315,7 +315,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           push(finding({
             ntdKey: 'sheets', severity: 'major', verification: 'needs_human', file: tome.name, page: d.firstPage, sheet: d.firstPage,
             quote: `Листов: ${claimed}`,
-            wording: `Лист ${d.firstPage} тома «${tome.title}»: в графе «Листов» указано ${claimed}${fromLater ? ' (на последующих листах; на первом графа пуста)' : ''}, а в документе ${actual} л. (листы ${d.firstPage}–${d.pages[d.pages.length - 1]} файла) (ГОСТ Р 21.101-2026, приложение Ж, графа 8; п. 7.3.10).`,
+            wording: `Лист ${d.firstPage} тома «${tome.title}»: в графе «Листов» указано ${claimed}${fromLater ? ' (на последующих листах; на первом графа пуста)' : ''}, а в документе ${actual} л. (листы ${d.firstPage}–${d.pages[d.pages.length - 1]} файла) (ГОСТ Р 21.101-2026, приложение Е, графа 8; п. 7.3.10).`,
             fix: 'Сверить число листов документа с графой «Листов» первого листа; при изменении состава исправить графу (п. 7.3.10). Границы документа определены по графе «Лист» (номер 1 — начало), при нескольких документах в файле проверить глазами.',
             codes: { check: 'Н2', found: claimed, expected: actual, firstPage: d.firstPage },
           }));
@@ -343,7 +343,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           ntdKey: 'format', severity: 'minor', verification: 'needs_human', file: tome.name, page: r.page, sheet: r.page,
           quote: `Формат ${tb.formatLabel}`,
           wording: `Лист ${r.page} тома «${tome.title}»: подписан «Формат ${tb.formatLabel}», а по геометрии страницы лист нестандартный ${Math.round(r.width)}×${Math.round(r.height)} мм (${r.carrier}).`,
-          fix: 'Привести размер листа к подписанному формату или исправить подпись (ГОСТ Р 21.101-2026, приложение Ж, графа 26).',
+          fix: 'Привести размер листа к подписанному формату или исправить подпись (ГОСТ Р 21.101-2026, приложение Е, графа 26).',
           codes: { check: 'Н3', found: tb.formatLabel, expected: `НС ${Math.round(r.short)}×${Math.round(r.long)}` },
         }));
       } else if (tb.formatLabel !== measured) {
@@ -351,7 +351,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           ntdKey: 'format', severity: 'minor', file: tome.name, page: r.page, sheet: r.page,
           quote: `Формат ${tb.formatLabel}`,
           wording: `Лист ${r.page} тома «${tome.title}»: подписан «Формат ${tb.formatLabel}», а измеренный формат листа — ${measured} (${Math.round(r.width)}×${Math.round(r.height)} мм).`,
-          fix: 'Исправить обозначение формата в графе 26 или размер листа (ГОСТ Р 21.101-2026, приложение Ж).',
+          fix: 'Исправить обозначение формата в графе 26 или размер листа (ГОСТ Р 21.101-2026, приложение Е).',
           codes: { check: 'Н3', found: tb.formatLabel, expected: measured },
         }));
       }
