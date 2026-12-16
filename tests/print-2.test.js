@@ -628,7 +628,7 @@ test('Б3 (REST): Н1–Н5 на синтетике — объём, «Листо
   assert.deepStrictEqual(checks('03 ОВ'), ['Н2']);
   assert.deepStrictEqual(checks('04 ТХ'), ['Н1', 'Н2', 'Н5'], 'у растрового тома объём и переплёт считаются, «Листов» — не проверено');
   const n2 = r.findings.find((f) => f.codes.check === 'Н2' && f.location.tome === '02 КЖ');
-  assert.deepStrictEqual([n2.codes.found, n2.codes.expected, n2.severity, n2.verification, n2.ntd, n2.ntd_clause], [5, 2, 'major', 'needs_human', 'ГОСТ Р 21.101-2020', 'приложение Ж (графа 8)']);
+  assert.deepStrictEqual([n2.codes.found, n2.codes.expected, n2.severity, n2.verification, n2.ntd, n2.ntd_clause], [5, 2, 'major', 'needs_human', 'ГОСТ Р 21.101-2026', 'приложение Е (графа 8)']);
   assert.match(n2.wording, /указано 5, а в документе 2 л\./);
   assert.match(n2.ntd_quote, /графе 8 - общее количество листов/);
   const scan = r.findings.find((f) => f.location.tome === '03 ОВ');

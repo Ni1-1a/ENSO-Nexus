@@ -107,7 +107,7 @@ const impl = {
     return findings;
   },
 
-  // ГОСТ Р 21.101-2020 п.4.1.2: обозначение раздела содержит шифр по прил. Б
+  // ГОСТ Р 21.101-2026 п.4.1.2: обозначение раздела содержит шифр по прил. А (табл. А.1)
   'COM-ID-002': async (ctx) => {
     const findings = [];
     const code = ctx.section.code;
@@ -133,42 +133,72 @@ const impl = {
     return findings;
   },
 
-  // 783/пр п.2: ЛСР — машиночитаемый XML
+  // 783/пр п.2: ЛСР — машиночитаемый XML по схеме версии 3.01
+  // (LocalEstimateBaseIndexMethod-3_01 / LocalEstimateResourceIndexMethod-3_01):
+  // корневой элемент Construction, тип файла «ЛС», расширение .gge.
+  // В разделе СМ лежат и другие xml (ОСР, ССР, ВОР…) со своими схемами, поэтому
+  // чужой корневой элемент сам по себе замечанием не является.
   'SM-001': async (ctx) => {
-    const xmls = ctx.files.filter((f) => path.extname(f.original_name).toLowerCase() === '.xml');
-    if (!xmls.length) {
+    const candidates = xmlLike(ctx.files);
+    if (!candidates.length) {
       return [{
         location: { file: '(комплект раздела)' },
-        detail: 'в составе раздела СМ нет ни одного XML-файла локального сметного расчёта',
+        detail: 'в составе раздела СМ нет ни одного файла локального сметного расчёта в формате XML (.gge)',
       }];
     }
     const findings = [];
-    for (const f of xmls) {
+    const roots = [];
+    let lsrCount = 0;
+    for (const f of candidates) {
       const text = await store.extractText(f);
-      const root = (text.match(/<\s*([A-Za-z_][\w-]*)/) || [])[1] || '';
-      if (!/estimate/i.test(root)) {
+      if (!isLsr(text)) { roots.push(`${f.original_name}: <${xmlRoot(text) || 'не разобран'}>`); continue; }
+      lsrCount++;
+      if (path.extname(f.original_name).toLowerCase() !== '.gge') {
         findings.push({
           location: { file: f.original_name },
-          docQuote: root ? `<${root}>` : null,
-          detail: `корневой элемент «${root || '(не разобран)'}» не похож на схему LocalEstimate`,
+          detail: 'файл ЛСР должен иметь расширение .gge (раздел 4 описания формата версии 3.01)',
         });
       }
+    }
+    if (!lsrCount) {
+      findings.push({
+        location: { file: '(комплект раздела)' },
+        docQuote: roots.slice(0, 5).join('; ') || null,
+        detail: 'ни один XML-файл раздела не является ЛСР по схеме версии 3.01 '
+          + '(корневой элемент Construction, тип файла «ЛС»)',
+      });
     }
     return findings;
   },
 
-  // XSD LocalEstimate: GUID расчёта
+  // XSD ЛСР 3.01: GUID необязателен, но если указан — по шаблону TGuid;
+  // код региона (TRegion/RegionCode) обязателен, 0–99.
   'SM-002': async (ctx) => {
     const findings = [];
-    const guidRe = /\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/;
-    for (const f of ctx.files) {
-      if (path.extname(f.original_name).toLowerCase() !== '.xml') continue;
+    const guidRe = /^\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}$/;
+    for (const f of xmlLike(ctx.files)) {
       const text = await store.extractText(f);
-      if (!/estimate/i.test((text.match(/<\s*([A-Za-z_][\w-]*)/) || [])[1] || '')) continue;
-      if (!guidRe.test(text)) {
+      if (!isLsr(text)) continue;
+      const guid = (text.match(/<GUID>\s*([^<]*?)\s*<\/GUID>/) || [])[1];
+      if (guid !== undefined && !guidRe.test(guid)) {
         findings.push({
           location: { file: f.original_name },
-          detail: 'в ЛСР не найден глобальный идентификатор расчёта в формате GUID (тип TGuid)',
+          docQuote: `<GUID>${guid}</GUID>`,
+          detail: 'GUID расчёта записан не по шаблону схемы (тип TGuid): фигурные скобки, '
+            + 'шестнадцатеричные цифры прописными, группы 8-4-4-4-12',
+        });
+      }
+      const region = (text.match(/<RegionCode>\s*([^<]*?)\s*<\/RegionCode>/) || [])[1];
+      if (region === undefined) {
+        findings.push({
+          location: { file: f.original_name },
+          detail: 'в ЛСР нет обязательного кода региона (Region/RegionCode)',
+        });
+      } else if (!/^\d{1,2}$/.test(region)) {
+        findings.push({
+          location: { file: f.original_name },
+          docQuote: `<RegionCode>${region}</RegionCode>`,
+          detail: 'код региона вне диапазона 0–99 (тип TRegion)',
         });
       }
     }
@@ -176,10 +206,25 @@ const impl = {
   },
 };
 
+/** Файлы, которые могут быть сметным XML: по схеме 3.01 — .gge, на практике встречается и .xml. */
+function xmlLike(files) {
+  return files.filter((f) => ['.xml', '.gge'].includes(path.extname(f.original_name).toLowerCase()));
+}
+
+/** Имя первого элемента документа (пролог и комментарии пропускаются). */
+function xmlRoot(text) {
+  return (text.match(/<\s*([A-Za-z_Ѐ-ӿ][\wЀ-ӿ.-]*)/) || [])[1] || '';
+}
+
+/** ЛСР по схеме 3.01: корень Construction и тип файла «ЛС» (Meta/File/Type). */
+function isLsr(text) {
+  return xmlRoot(text) === 'Construction' && /<Type>\s*ЛС\s*<\/Type>/.test(text);
+}
+
 module.exports = {
   // Версия набора реализаций входит в ключ кэша прогона: изменение кода проверок
   // обязано перепроверять уже загруженные версии, иначе кэш заморозит старое поведение.
-  VERSION: 3,
+  VERSION: 4,
   has: (ruleId) => Object.prototype.hasOwnProperty.call(impl, ruleId),
   run: (ruleId, ctx) => impl[ruleId](ctx),
   implementedIds: () => Object.keys(impl),

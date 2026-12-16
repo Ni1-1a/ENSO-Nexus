@@ -103,7 +103,7 @@ test('заполненный payload: значения, блоки 1–7 по п
     '7. Заключение нормоконтролёра',
   ]) at = indexAfter(paras, heading, at);
 
-  assert.ok(all.includes('Оформление листов по ГОСТ Р 21.101-2020'));
+  assert.ok(all.includes('Оформление листов по ГОСТ Р 21.101-2026'));
   assert.ok(!xml.includes('21.110-2013'), 'опечатка источника пролезла в рендер');
   assert.ok(!xml.includes('{{'), 'остались неподставленные плейсхолдеры');
 });
@@ -140,7 +140,7 @@ test('чекбоксы таблиц: true — ☒ раньше ☐, false — н
   assert.deepStrictEqual(paras.slice(i + 1, i + 4), ['☐', '☒', 'см. замечание 1']);
 
   // s1_sheets_gost: value=null → оба пустые
-  i = paras.indexOf('Оформление листов по ГОСТ Р 21.101-2020');
+  i = paras.indexOf('Оформление листов по ГОСТ Р 21.101-2026');
   assert.deepStrictEqual(paras.slice(i + 1, i + 3), ['☐', '☐']);
 });
 

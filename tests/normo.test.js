@@ -91,9 +91,13 @@ const BLANK_PDF = Buffer.from(
   + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n'
   + 'trailer<</Root 1 0 R/Size 4>>\n%%EOF\n', 'latin1');
 
-const GUID = '12345678-1234-1234-1234-1234567890ab';
+const GUID = '{12345678-1234-1234-1234-1234567890AB}';
 const BAD_LSR = '<?xml version="1.0" encoding="UTF-8"?><Смета><Позиция/></Смета>';
-const GOOD_LSR = `<?xml version="1.0" encoding="UTF-8"?><LocalEstimate><Guid>${GUID}</Guid></LocalEstimate>`;
+// ЛСР по схеме Минстроя версии 3.01: корень Construction, тип файла «ЛС», расширение .gge
+const GOOD_LSR = '<?xml version="1.0" encoding="UTF-8"?><Construction><Meta><File><Type>ЛС</Type>'
+  + '<Version>3.01</Version></File></Meta><Object><Estimate>'
+  + `<GUID>${GUID}</GUID><Region><RegionCode>78</RegionCode><RegionName>Санкт-Петербург</RegionName></Region>`
+  + '</Estimate></Object></Construction>';
 
 function form(files, extra = {}) {
   const fd = new FormData();
@@ -178,7 +182,7 @@ test('сценарий 7 (авточасть): новая версия с исп
   if (!available) return t.skip(unavailableReason);
   const up2 = await api(`/api/normo/projects/${projectId}/sections/СМ/versions`, {
     method: 'POST', headers: asUser(),
-    body: form([['Раздел ПД 11 ЛСР-01.xml', GOOD_LSR, 'application/xml']]),
+    body: form([['Раздел ПД 11 ЛСР-01.gge', GOOD_LSR, 'application/xml']]),
   });
   assert.equal(up2.status, 201, JSON.stringify(up2.body));
   assert.equal(up2.body.version.version_no, 2);

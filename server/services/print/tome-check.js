@@ -6,7 +6,7 @@
  * doc_quote, ntd, ntd_clause, ntd_quote, wording, fix_hint, codes), чтобы их
  * можно было передать туда как есть. Второго движка правил здесь нет: номера
  * пунктов и формулировки — из каталога нормоконтроля и базы нормативов
- * (ГОСТ Р 21.101-2020 по Knowledge-Base/12_VLM-OCR, правило COM-CMP-009).
+ * (ГОСТ Р 21.101-2026 по Knowledge-Base/03_Текст, правило COM-CMP-009).
  *
  * Текстовый слой читается pdftotext -bbox из ПАКЕТОВ разбора (копии qpdf без
  * словаря Info): на исходнике 05_АР3 из РД pdftotext падает на словаре Info
@@ -22,15 +22,15 @@ const binding = require('./binding');
 const fold = require('./fold');
 
 const PDFTOTEXT = process.env.PDFTOTEXT_BIN || 'pdftotext';
-const VOLUME_LIMIT_A4 = 300;   // ГОСТ Р 21.101-2020, п. 8.1.3
+const VOLUME_LIMIT_A4 = 300;   // ГОСТ Р 21.101-2026, п. 8.1.3
 
-/** Источники пунктов — проверены по тексту стандарта (OCR-страницы базы знаний), не по памяти. */
+/** Источники пунктов — проверены по тексту ГОСТ Р 21.101-2026 (Knowledge-Base/03_Текст, 03.11.2026), не по памяти. */
 const NTD = {
-  volume: { ntd: 'ГОСТ Р 21.101-2020', clause: '8.1.3', quote: 'Количество листов, включаемых в том, определяют из необходимости обеспечения удобства работы, как правило, не более 300 листов формата А4 или эквивалентного количества листов других форматов.', rule: 'COM-CMP-009' },
-  sheets: { ntd: 'ГОСТ Р 21.101-2020', clause: 'приложение Ж (графа 8)', quote: 'в графе 8 - общее количество листов документа. Графу заполняют только на первом листе;', rule: 'PRN-TB-008' },
-  numbering: { ntd: 'ГОСТ Р 21.101-2020', clause: '4.2.5', quote: 'Нумерация листов каждого документа основного комплекта рабочих чертежей должна быть сквозной в пределах документа.', rule: 'COM-ID-004' },
-  sheetsChange: { ntd: 'ГОСТ Р 21.101-2020', clause: '7.3.10', quote: 'При изменении общего количества листов документа на его первом листе в основной надписи вносят соответствующие исправления в графу "Листов".', rule: 'COM-CHG-011' },
-  format: { ntd: 'ГОСТ Р 21.101-2020', clause: 'приложение Ж (графа 26)', quote: 'в графе 26 - обозначение формата листа по ГОСТ 2.301. Для электронного документа указывают формат листа, на котором изображение будет соответствовать установленному масштабу;', rule: 'PRN-TB-026' },
+  volume: { ntd: 'ГОСТ Р 21.101-2026', clause: '8.1.3', quote: 'Количество листов, включаемых в том, определяют из необходимости обеспечения удобства работы, как правило, не более 300 листов формата А4 или эквивалентного количества листов других форматов.', rule: 'COM-CMP-009' },
+  sheets: { ntd: 'ГОСТ Р 21.101-2026', clause: 'приложение Е (графа 8)', quote: 'в графе 8 — общее количество листов документа. Графу заполняют только на первом листе;', rule: 'PRN-TB-008' },
+  numbering: { ntd: 'ГОСТ Р 21.101-2026', clause: '4.2.5', quote: 'Нумерация листов каждого документа основного комплекта рабочих чертежей должна быть сквозной в пределах документа.', rule: 'COM-ID-004' },
+  sheetsChange: { ntd: 'ГОСТ Р 21.101-2026', clause: '7.3.10', quote: 'При изменении общего количества листов документа на его первом листе в основной надписи вносят соответствующие исправления в графу "Листов".', rule: 'COM-CHG-011' },
+  format: { ntd: 'ГОСТ Р 21.101-2026', clause: 'приложение Е (графа 26)', quote: 'в графе 26 — обозначение формата листа по ГОСТ 2.301. Для ДЭ указывают формат листа, на котором изображение будет соответствовать установленному масштабу;', rule: 'PRN-TB-026' },
   formatsGost: { ntd: 'ГОСТ 2.301-68', clause: 'таблица 1 (основные форматы)', quote: '', rule: 'PRN-FMT-001' },
   bindingTech: { ntd: '', clause: '', quote: '', rule: 'PRN-BIND-001' },
 };
@@ -83,7 +83,7 @@ async function textLayer(file) {
 
 const FORMAT_WORD = /^(?:[АA])(\d)(?:[хx×]\s*(\d+))?$/i;
 const INT_WORD = /^\d{1,4}$/;
-// номер листа бывает «3.1» или «3а» — добавленный лист (ГОСТ Р 21.101-2020, п. 7.3.9)
+// номер листа бывает «3.1» или «3а» — добавленный лист (ГОСТ Р 21.101-2026, п. 7.3.9)
 const SHEET_NO_WORD = /^(\d{1,4})(?:\.(\d{1,2})|([а-яё]))?$/i;
 
 /** Нормализация подписи формата: латинская A → кириллическая А, «х» → «х». */
@@ -272,7 +272,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
     if (t.layersMax > VOLUME_LIMIT_A4) {
       push(finding({
         ntdKey: 'volume', severity: 'minor', file: tome.name,
-        wording: `Объём тома «${tome.title}» — ${t.layersMax} слоёв А4 по модели складывания (${t.sheets} л., по площади ${t.a4ByArea} А4) — превышает рекомендуемые 300 листов формата А4 (ГОСТ Р 21.101-2020, п. 8.1.3).`,
+        wording: `Объём тома «${tome.title}» — ${t.layersMax} слоёв А4 по модели складывания (${t.sheets} л., по площади ${t.a4ByArea} А4) — превышает рекомендуемые 300 листов формата А4 (ГОСТ Р 21.101-2026, п. 8.1.3).`,
         fix: 'Разделить том на части (книги) и указать на обложках номер части и общее число частей (п. 8.1.7).',
         codes: { check: 'Н1', found: t.layersMax, expected: VOLUME_LIMIT_A4, a4ByArea: t.a4ByArea, sheets: t.sheets },
       }));
@@ -303,7 +303,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           if (d.hasHeader && actual > 1) {
             push(finding({
               ntdKey: 'sheets', severity: 'minor', verification: 'needs_human', file: tome.name, page: d.firstPage, sheet: d.firstPage,
-              wording: `Лист ${d.firstPage} тома «${tome.title}»: графа «Листов» первого листа документа не заполнена, в документе ${actual} л. (ГОСТ Р 21.101-2020, приложение Ж, графа 8).`,
+              wording: `Лист ${d.firstPage} тома «${tome.title}»: графа «Листов» первого листа документа не заполнена, в документе ${actual} л. (ГОСТ Р 21.101-2026, приложение Ж, графа 8).`,
               fix: 'Заполнить графу «Листов» на первом листе документа.',
               codes: { check: 'Н2', found: null, expected: actual, firstPage: d.firstPage },
             }));
@@ -315,7 +315,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           push(finding({
             ntdKey: 'sheets', severity: 'major', verification: 'needs_human', file: tome.name, page: d.firstPage, sheet: d.firstPage,
             quote: `Листов: ${claimed}`,
-            wording: `Лист ${d.firstPage} тома «${tome.title}»: в графе «Листов» указано ${claimed}${fromLater ? ' (на последующих листах; на первом графа пуста)' : ''}, а в документе ${actual} л. (листы ${d.firstPage}–${d.pages[d.pages.length - 1]} файла) (ГОСТ Р 21.101-2020, приложение Ж, графа 8; п. 7.3.10).`,
+            wording: `Лист ${d.firstPage} тома «${tome.title}»: в графе «Листов» указано ${claimed}${fromLater ? ' (на последующих листах; на первом графа пуста)' : ''}, а в документе ${actual} л. (листы ${d.firstPage}–${d.pages[d.pages.length - 1]} файла) (ГОСТ Р 21.101-2026, приложение Ж, графа 8; п. 7.3.10).`,
             fix: 'Сверить число листов документа с графой «Листов» первого листа; при изменении состава исправить графу (п. 7.3.10). Границы документа определены по графе «Лист» (номер 1 — начало), при нескольких документах в файле проверить глазами.',
             codes: { check: 'Н2', found: claimed, expected: actual, firstPage: d.firstPage },
           }));
@@ -324,7 +324,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           push(finding({
             rule: 'COM-ID-004', ntdKey: 'numbering', severity: 'minor', verification: 'needs_human', file: tome.name, page: g.page, sheet: g.page,
             quote: `Лист ${g.to}`,
-            wording: `Лист ${g.page} тома «${tome.title}»: номер листа в основной надписи ${g.to} после ${g.from} — нумерация листов документа не сквозная (ГОСТ Р 21.101-2020, п. 4.2.5).`,
+            wording: `Лист ${g.page} тома «${tome.title}»: номер листа в основной надписи ${g.to} после ${g.from} — нумерация листов документа не сквозная (ГОСТ Р 21.101-2026, п. 4.2.5).`,
             fix: 'Проверить порядок листов в файле и нумерацию в графе «Лист».',
             codes: { check: 'Н2', kind: 'numbering', found: g.to, expected: g.from + 1, page: g.page },
           }));
@@ -343,7 +343,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           ntdKey: 'format', severity: 'minor', verification: 'needs_human', file: tome.name, page: r.page, sheet: r.page,
           quote: `Формат ${tb.formatLabel}`,
           wording: `Лист ${r.page} тома «${tome.title}»: подписан «Формат ${tb.formatLabel}», а по геометрии страницы лист нестандартный ${Math.round(r.width)}×${Math.round(r.height)} мм (${r.carrier}).`,
-          fix: 'Привести размер листа к подписанному формату или исправить подпись (ГОСТ Р 21.101-2020, приложение Ж, графа 26).',
+          fix: 'Привести размер листа к подписанному формату или исправить подпись (ГОСТ Р 21.101-2026, приложение Ж, графа 26).',
           codes: { check: 'Н3', found: tb.formatLabel, expected: `НС ${Math.round(r.short)}×${Math.round(r.long)}` },
         }));
       } else if (tb.formatLabel !== measured) {
@@ -351,7 +351,7 @@ async function run_(job, records, { srcPath, packageDir } = {}) {
           ntdKey: 'format', severity: 'minor', file: tome.name, page: r.page, sheet: r.page,
           quote: `Формат ${tb.formatLabel}`,
           wording: `Лист ${r.page} тома «${tome.title}»: подписан «Формат ${tb.formatLabel}», а измеренный формат листа — ${measured} (${Math.round(r.width)}×${Math.round(r.height)} мм).`,
-          fix: 'Исправить обозначение формата в графе 26 или размер листа (ГОСТ Р 21.101-2020, приложение Ж).',
+          fix: 'Исправить обозначение формата в графе 26 или размер листа (ГОСТ Р 21.101-2026, приложение Ж).',
           codes: { check: 'Н3', found: tb.formatLabel, expected: measured },
         }));
       }

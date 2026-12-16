@@ -17,7 +17,8 @@ const db = require('./db');
 
 /** Стандартный набор корпуса: код → файл текста. Дополняется по мере добора. */
 const CORPUS = [
-  { code: 'ГОСТ Р 21.101-2020', file: 'ГОСТ Р 21.101-2020__ocr.txt', system: 'СПДС', edition: '2020', note: 'OCR 69 стр.' },
+  { code: 'ГОСТ Р 21.101-2026', file: 'ГОСТ Р 21.101-2026__text.txt', system: 'СПДС', edition: '2026', note: 'pdftotext оригинала, 66 стр.; взамен 2020 с 01.04.2026' },
+  { code: 'ГОСТ Р 21.101-2020', file: 'ГОСТ Р 21.101-2020__ocr.txt', system: 'СПДС', edition: '2020', note: 'OCR 69 стр.; заменён 01.04.2026 — в корпусе для сверки ссылок старых документов' },
   { code: 'ГОСТ 21.002-2014', file: 'ГОСТ 21.002-2014__text.txt', system: 'СПДС', edition: '2014' },
   { code: 'ГОСТ 21.501-2018', file: 'ГОСТ 21.501-2018__ocr.txt', system: 'СПДС', edition: '2018', note: 'OCR' },
   { code: 'ГОСТ Р 21.618-2023', file: 'ГОСТ Р 21.618-2023__ocr.txt', system: 'СПДС', edition: '2023', note: 'OCR' },
@@ -36,7 +37,10 @@ const CHUNK_MAX = 1600;
 function parseClauses(text) {
   // «5.4.3 Текст» (ГОСТ) и «4. Текст» (НПА — номер с точкой)
   const clauseRe = /^\s{0,8}(\d{1,2}(?:\.\d{1,3}){0,4})\.?\s+(?=[А-ЯЁA-Z«])/u;
-  const annexRe = /^\s{0,8}Приложение\s+([А-ЯЁ])\b/u;
+  // \b после кириллицы в JS не срабатывает (граница слова — только ASCII), поэтому
+  // приложения раньше не отделялись от предыдущего пункта; проверка — на отсутствие
+  // следующей буквы (04.11.2026)
+  const annexRe = /^\s{0,8}Приложение\s+([А-ЯЁ])(?![А-ЯЁа-яё])/u;
   const out = [];
   let current = { clause: '0', lines: [] };
   const push = () => {
@@ -48,7 +52,8 @@ function parseClauses(text) {
     if (/^=====\s*\[стр\./.test(line.trim())) continue;
     const annex = line.match(annexRe);
     const m = line.match(clauseRe);
-    if (annex) {
+    if (annex && !/\.{4,}\s*\d+\s*$/.test(line)) {
+      // строки оглавления «Приложение А (…) …… 36» — не заголовки приложений
       push();
       current = { clause: `прил. ${annex[1]}`, lines: [line.trim()] };
     } else if (m) {
