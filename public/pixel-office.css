@@ -32,6 +32,8 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-search input { width: 150px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: var(--sp-6) var(--sp-10); border-radius: var(--radius-pill); border: 1px solid var(--stroke); background: var(--panel-solid); color: var(--text); font: inherit; font-size: var(--fs-13); }
 .po-search input:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--accent); }
 @media (max-width: 800px) {
+  /* шапка в несколько строк: «таблетка» на такой высоте стала бы кругом */
+  #po-bar { border-radius: var(--radius); }
   .po-title { display: none; }
   .po-ai-badge { flex-basis: 100%; white-space: normal; }
   .po-search { margin-left: 0; flex: 1 1 100%; }
@@ -199,7 +201,12 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 #po-bar, .po-stage, .po-side { font-family: var(--font-mono); }
 .po-count { font-size: var(--fs-13); white-space: nowrap; color: var(--text); padding: 0 var(--sp-4); }
 .po-check { display: inline-flex; align-items: center; gap: var(--sp-6); min-height: 44px; padding: 0 var(--sp-8); font-size: var(--fs-12); color: var(--text); cursor: pointer; white-space: nowrap; }
-.po-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* цель нажатия — весь квадрат 44×44 (AX-2), видимая рамка 18 px рисуется внутри него */
+.po-check input { appearance: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 calc(-1 * var(--sp-12)); background: transparent; border: 0; cursor: pointer; }
+.po-check input::before { content: ''; box-sizing: border-box; width: 18px; height: 18px; border: 1px solid var(--text-2); border-radius: var(--sp-4); background: var(--panel-solid); }
+.po-check input:checked::before { content: '✓'; display: grid; place-items: center; border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); font-size: var(--fs-13); line-height: 1; }
+.po-check input:focus-visible { outline: none; }
+@media (forced-colors: active) { .po-check input { appearance: auto; } .po-check input::before { content: none; } }
 .po-check:focus-within { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-sm); }
 #po-side-btn, #po-full-btn { min-height: 44px; }
 #po-side-btn[aria-pressed="true"], #po-full-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
@@ -211,10 +218,10 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 
 /* карточки агентов под залом */
 .po-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-8); margin-top: var(--sp-12); }
-.po-acard { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; padding: var(--sp-8); border-radius: var(--radius); background: var(--fill); border: 1px solid var(--stroke-soft); transition: border-color var(--dur-quick) var(--ease); }
+.po-acard { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; padding: var(--sp-8); border-radius: var(--radius); background: var(--panel-solid); border: 1px solid var(--stroke-soft); transition: border-color var(--dur-quick) var(--ease); }
 .po-acard:hover { border-color: var(--stroke); }
 .po-acard[data-state="error"] { border-color: var(--red); }
-.po-acard[data-state="working"] { background: var(--panel-solid); box-shadow: var(--shadow); }
+.po-acard[data-state="working"] { box-shadow: var(--shadow); }
 .po-acard .po-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-8); row-gap: 0; width: 100%; padding: var(--sp-4); border: 0; border-radius: var(--radius-sm); background: transparent; font-family: var(--font-mono); }
 .po-acard .po-chip:hover { background: var(--fill-hover); }
 .po-acard .po-chip canvas { grid-row: 1 / span 2; width: 28px; height: 28px; }
@@ -241,7 +248,7 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-chart-line { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .po-chart-dot { fill: var(--green); }
 .po-chart-axis { display: flex; justify-content: space-between; margin-top: var(--sp-2); font-size: var(--fs-11); color: var(--text-2); }
-.po-week { list-style: none; margin: var(--sp-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-4); align-items: end; }
+.po-week { list-style: none; margin: var(--sp-12) 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-4); align-items: end; min-height: 72px; }
 .po-week-day { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); font-size: var(--fs-11); color: var(--text-2); }
 .po-week-col { width: 100%; border-radius: var(--sp-2); background: color-mix(in srgb, var(--green) 35%, transparent); }
 .po-week-day[aria-current="true"] { color: var(--text); font-weight: var(--fw-semibold); }
@@ -256,6 +263,8 @@ body[data-page="pixel-office"]::before { content: ''; position: fixed; inset: 0;
 .po-bar[data-tone="red"] .po-bar-fill { background: var(--red); }
 .po-wait { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-6); }
 .po-wait-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-8); align-items: center; width: 100%; min-height: 44px; padding: var(--sp-6) var(--sp-8); border-radius: var(--radius-sm); border: 1px solid var(--red); background: var(--fill); color: var(--text); font: inherit; font-size: var(--fs-12); text-align: left; cursor: pointer; }
+/* место под одну строку «ждут вас» занято сразу — сводка не прыгает после загрузки (AX-6) */
+#po-wait-empty { min-height: 50px; }
 .po-wait-item:hover { background: var(--fill-hover); }
 .po-wait-item canvas { image-rendering: pixelated; border-radius: var(--radius-sm); }
 .po-wait-item b { display: block; font-size: var(--fs-13); }

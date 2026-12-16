@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="tokens.css?v=1">
   <link rel="stylesheet" href="styles.css?v=62">
   <link rel="stylesheet" href="mod.css?v=8">
-  <link rel="stylesheet" href="pixel-office.css?v=6">
+  <link rel="stylesheet" href="pixel-office.css?v=7">
   <script src="boot.js?v=4"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'><rect width='100' height='100' rx='22' fill='%23F3EFE6' stroke='%23D8D0C0' stroke-width='2'/><rect x='24' y='20' width='52' height='60' fill='%23B95740'/><rect x='32' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='28' width='10' height='10' fill='%23F3EFE6'/><rect x='32' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='58' y='46' width='10' height='10' fill='%23F3EFE6'/><rect x='44' y='62' width='12' height='18' fill='%23F3EFE6'/></svg>">
 </head>
@@ -33,7 +33,7 @@
       <input id="po-q" type="search" maxlength="80" placeholder="Например: DWG" autocomplete="off">
       <button type="submit" class="btn btn-quiet btn-sm">Найти</button>
     </form>
-    <span id="po-ai-badge" class="po-ai-badge" aria-live="polite">Нейросеть: определяется…</span>
+    <span id="po-ai-badge" class="po-ai-badge" aria-live="polite">Нейросеть: …</span>
     <!-- «чёлка»: тёмная плашка у верхнего края всех страниц платформы; включается только этой галочкой -->
     <label class="po-check" title="Тёмная плашка у верхнего края страниц платформы: кто работает, кто закончил и кто ждёт вас">
       <input type="checkbox" id="po-notch-toggle">
@@ -113,7 +113,7 @@
       <section class="po-side-block po-feed" aria-label="Что происходило">
         <h2>Что происходило</h2>
         <ol id="po-feed" class="po-feed-list" tabindex="0"></ol>
-        <p id="po-feed-empty" class="po-side-note" hidden>Запусков ещё не было. Откройте карточку агента и нажмите «Запустить».</p>
+        <p id="po-feed-empty" class="po-side-note">Лента появится, когда офис загрузится.</p>
       </section>
       <section class="po-side-block">
         <h2>Лимиты</h2>
@@ -284,6 +284,6 @@
   <script src="pixel-office-scene.js?v=5"></script>
   <script src="pixel-office-sound.js?v=1"></script>
   <script src="pixel-office-notch.js?v=2"></script>
-  <script src="pixel-office.js?v=7"></script>
+  <script src="pixel-office.js?v=8"></script>
 </body>
 </html>

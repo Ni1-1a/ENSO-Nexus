@@ -421,7 +421,7 @@
     if (l.runsPerHour > 0) { const p = pct(l.hourRuns, l.runsPerHour); limBox.append(barRow('Запусков за час', `${l.hourRuns} из ${l.runsPerHour}`, p, tone(p))); }
     if (l.weekTokens > 0) { const p = pct(l.weekTokensUsed, l.weekTokens); limBox.append(barRow('Токены за 7 дней', `${p}%`, p, tone(p))); }
     if (l.weekUsd > 0) { const p = pct(l.weekUsdUsed, l.weekUsd); limBox.append(barRow('Расход за 7 дней', `${p}%`, p, tone(p))); }
-    if (!limBox.children.length) limBox.append(h('li', { class: 'po-side-note', text: 'Потолки не заданы' }));
+    if (!limBox.children.length) limBox.append(h('li', { class: 'po-side-note', text: state.limits ? 'Потолки не заданы' : 'Появятся, когда офис загрузится.' }));
     if (scene.setStats) scene.setStats(sceneStats());
   }
 
@@ -439,6 +439,7 @@
   function renderFeed() {
     const list = $('po-feed');
     list.replaceChildren();
+    $('po-feed-empty').textContent = 'Запусков ещё не было. Откройте карточку агента и нажмите «Запустить».';
     $('po-feed-empty').hidden = state.feed.length > 0;
     for (const r of state.feed) {
       const agent = state.agents.get(r.agentId);
@@ -1189,6 +1190,7 @@
     $('po-sound-toggle').checked = !!(window.OfficeSound && window.OfficeSound.enabled());
     state.myName = (stored(NAME_STORE) || '').slice(0, 24);
     $('po-me-name').value = state.myName;
+    renderSide(); // скелет сводки той же высоты, чтобы блоки не прыгали после загрузки (AX-6)
     await loadFloors();
     setLiftButtons();
     loadStats();
