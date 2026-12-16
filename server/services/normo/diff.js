@@ -18,6 +18,9 @@ const store = require('./store');
 
 const SUMMARY_MAX = 160;
 
+/** Место замечания ко всему комплекту раздела, а не к одному файлу (checks/deterministic.js, SM-001). */
+const SECTION_SET = '(комплект раздела)';
+
 /** Обрезка текста для поля summary: итог не длиннее 160 символов. */
 function clip(text) {
   return text.length <= SUMMARY_MAX ? text : `${text.slice(0, SUMMARY_MAX - 1)}…`;
@@ -222,7 +225,8 @@ async function linksOf(diffId) {
  *
  * - finding: замечания СТАРОЙ версии (open/fixed), чей location->>'file' затронут
  *   диффом, — needs_recheck: и «открытое», и «устранённое» подтверждались на
- *   прежнем тексте файла.
+ *   прежнем тексте файла. Замечание ко всему комплекту раздела затронуто любым
+ *   изменением версии: имени файла у него нет.
  * - requirement: требования с покрытием на старой версии, чей файл покрытия
  *   затронут; покрытие без location затронуто консервативно — неизвестно, каким
  *   файлом оно доказано.
@@ -270,10 +274,12 @@ async function computeImpact(diffId) {
      WHERE version_id = $1 AND status IN ('open','fixed')
        AND location->>'file' = ANY($2::text[])
      ORDER BY id`,
-    [diff.from_version, files]);
+    [diff.from_version, [...files, SECTION_SET]]);
   for (const f of findings.rows) {
-    await add(fileItem.get(f.file), 'finding', f.id, 'needs_recheck',
-      `замечание опиралось на файл «${f.file}», изменённый в новой версии`);
+    await add(fileItem.get(f.file) ?? 0, 'finding', f.id, 'needs_recheck',
+      f.file === SECTION_SET
+        ? 'замечание относилось ко всему комплекту раздела, а он изменён в новой версии'
+        : `замечание опиралось на файл «${f.file}», изменённый в новой версии`);
   }
 
   const coverage = await db.query(
