@@ -60,6 +60,43 @@
     input.addEventListener('input', () => showError(''));
   }
 
+  /**
+   * Кнопка «Войти без авторизации» — только когда сервер её разрешил
+   * (TEST_LOGIN=1, время испытаний). Дорисовывается здесь по той же причине,
+   * что и поле ПИН-кода: форма входа повторена на девяти страницах.
+   */
+  function ensureTestButton() {
+    if (el('auth-test')) return;
+    const btn = document.createElement('button');
+    btn.id = 'auth-test';
+    btn.type = 'button';
+    btn.className = 'btn btn-quiet auth-test';
+    btn.textContent = 'Войти без авторизации (тест)';
+    el('auth-submit').after(btn);
+    btn.addEventListener('click', enterTest);
+  }
+
+  async function enterTest() {
+    showError('');
+    setBusy(true);
+    try {
+      const { status, data } = await post('/auth/test', { deviceId: ensureDeviceId() });
+      if (data.status === 'active') {
+        remember(data.token, data.user);
+        await leaveToApp();
+        if (window.onAuthEntered) window.onAuthEntered(data.user);
+        return;
+      }
+      showError(data.error || (status === 429
+        ? 'Слишком много попыток подряд. Подождите минуту.'
+        : 'Тестовый вход не удался. Попробуйте ещё раз.'));
+    } catch {
+      setState('fail');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function stored() {
     try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
   }
@@ -144,6 +181,7 @@
       state.mode = data.registration || 'free';
       state.pin = data.pin === true;
       if (state.pin) ensurePinField();
+      if (data.testLogin === true) ensureTestButton();
       el('auth-mode-note').textContent = state.mode === 'approval'
         ? 'Регистрация по одобрению: новое имя попадёт в заявки, доступ откроет владелец платформы.'
         : (data.pin === true

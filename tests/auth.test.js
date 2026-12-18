@@ -273,3 +273,90 @@ test('вход: токен гаснет после 30 дней без актив
   assert.strictEqual(again.status, 200);
   assert.match(again.body.token, /^[0-9a-f]{64}$/);
 });
+
+/* ================= тестовый вход без авторизации (TEST_LOGIN) ================= */
+
+const config = require('../server/config');
+const enterTest = (deviceId) => json('/api/auth/test', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(deviceId ? { deviceId } : {}),
+});
+
+test('тестовый вход: выключен по умолчанию — адреса нет, в состоянии входа флаг снят', async () => {
+  assert.strictEqual(config.testLogin, false);
+  assert.strictEqual((await json('/api/auth/state')).body.testLogin, false);
+  const before = users.state().total;
+  const { status, body } = await enterTest('11111111-1111-4111-8111-111111111111');
+  assert.strictEqual(status, 404);
+  assert.ok(!body.token);
+  assert.strictEqual(users.state().total, before, 'гость завёлся при выключенном тестовом входе');
+});
+
+test('тестовый вход: гость на устройство, без облака и прав, работает и при регистрации по одобрению', async () => {
+  config.testLogin = true;
+  setMode('approval');
+  try {
+    assert.strictEqual((await json('/api/auth/state')).body.testLogin, true);
+    const a = await enterTest('22222222-2222-4222-8222-222222222222');
+    assert.strictEqual(a.status, 200);
+    assert.strictEqual(a.body.status, 'active');
+    assert.match(a.body.token, /^[0-9a-f]{64}$/);
+    assert.strictEqual(a.body.user.lastName, 'Тестовый');
+    assert.ok(!a.body.user.cloudAi && !a.body.user.owner);
+    assert.strictEqual((await json('/api/auth/me', { headers: { 'X-User-Token': a.body.token } })).status, 200);
+
+    // другое устройство — другой гость, первый остаётся внутри
+    const b = await enterTest('33333333-3333-4333-8333-333333333333');
+    assert.notStrictEqual(b.body.user.firstName, a.body.user.firstName);
+    assert.strictEqual((await json('/api/auth/me', { headers: { 'X-User-Token': a.body.token } })).status, 200);
+
+    // то же устройство — тот же гость
+    const again = await enterTest('22222222-2222-4222-8222-222222222222');
+    assert.strictEqual(again.body.user.firstName, a.body.user.firstName);
+
+    // имя гостя проходит обычную проверку имён, в файле — отметка для владельца
+    assert.ok(users.validNames(a.body.user.lastName, a.body.user.firstName));
+    const raw = JSON.parse(fs.readFileSync(process.env.USERS_FILE, 'utf8'));
+    const rec = raw.users.find((x) => x.firstName === a.body.user.firstName);
+    assert.match(rec.note, /TEST_LOGIN/);
+    assert.strictEqual(rec.cloudAi, false);
+  } finally {
+    config.testLogin = false;
+    setMode('free');
+  }
+});
+
+test('тестовый вход: облачные модели гостю — только при TEST_LOGIN_CLOUD', async () => {
+  config.testLogin = true;
+  try {
+    assert.strictEqual(config.testLoginCloud, false);
+    const plain = await enterTest('55555555-5555-4555-8555-555555555555');
+    assert.ok(!plain.body.user.cloudAi);
+    config.testLoginCloud = true;
+    const cloud = await enterTest('66666666-6666-4666-8666-666666666666');
+    assert.strictEqual(cloud.body.user.cloudAi, true);
+    assert.ok(!cloud.body.user.owner);
+    // прежнему гостю флаг сам не выдаётся: его правит владелец
+    assert.ok(!(await enterTest('55555555-5555-4555-8555-555555555555')).body.user.cloudAi);
+  } finally {
+    config.testLogin = false;
+    config.testLoginCloud = false;
+  }
+});
+
+test('тестовый вход: гость, с которого владелец снял одобрение, не входит', async () => {
+  config.testLogin = true;
+  try {
+    const dev = '44444444-4444-4444-8444-444444444444';
+    const first = await enterTest(dev);
+    const store = JSON.parse(fs.readFileSync(process.env.USERS_FILE, 'utf8'));
+    store.users.find((x) => x.firstName === first.body.user.firstName).approved = false;
+    await new Promise((r) => setTimeout(r, 20));
+    fs.writeFileSync(process.env.USERS_FILE, JSON.stringify(store, null, 2));
+    const second = await enterTest(dev);
+    assert.strictEqual(second.status, 403);
+    assert.ok(!second.body.token);
+  } finally {
+    config.testLogin = false;
+  }
+});

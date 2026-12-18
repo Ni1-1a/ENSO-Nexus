@@ -90,7 +90,20 @@ const authLimit = rateLimit(config.rateLimitAuth, 'auth', { peerFactor: 5 });
 /** Состояние входа: нужен ли он вообще и какой сейчас режим регистрации. */
 router.get('/auth/state', (req, res) => {
   const s = users.state();
-  res.json({ requireLogin: config.requireLogin, registration: s.registration, pin: config.loginPin });
+  res.json({ requireLogin: config.requireLogin, registration: s.registration, pin: config.loginPin, testLogin: config.testLogin });
+});
+
+/**
+ * Тестовый вход без ФИО и ПИН-кода. Существует только при TEST_LOGIN=1:
+ * иначе адрес отвечает 404, как любой несуществующий.
+ */
+router.post('/auth/test', authLimit, express.json(), (req, res) => {
+  if (!config.testLogin) return res.status(404).json({ error: 'Не найдено' });
+  const result = users.enterTest({ ip: req.ip, deviceId: normDeviceId(req.body?.deviceId) });
+  if (result.status !== 'active') {
+    return res.status(403).json({ status: 'full', error: 'Тестовый вход сейчас недоступен. Войдите по фамилии и имени.' });
+  }
+  res.json({ status: 'active', token: result.token, user: result.user });
 });
 
 /**

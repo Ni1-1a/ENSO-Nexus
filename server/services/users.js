@@ -401,6 +401,67 @@ function enter({ lastName, firstName, pin = '', ip = '', deviceId = '' }) {
   });
 }
 
+/* ---------------- тестовый вход ---------------- */
+
+const TEST_LAST_NAME = 'Тестовый';
+const TEST_LETTERS = 'абвгдежзиклмнопрстуфхцчшэюя';
+
+/**
+ * Вход без ФИО и ПИН-кода (TEST_LOGIN=1, только на время испытаний).
+ *
+ * Гость заводится на устройство, а не один на всех: токен у записи один, и
+ * общий гость выбрасывал бы предыдущего испытателя при каждом новом входе.
+ * Имя выводится из ID устройства, поэтому повторный вход с того же браузера
+ * возвращает того же гостя с его проектами. Гость одобрен сразу, без прав
+ * владельца; облачные модели — только при TEST_LOGIN_CLOUD=1. В списке людей
+ * виден по фамилии и отметке.
+ *
+ * @returns {{status:'active'|'full', token?:string, user?:object}}
+ */
+function enterTest({ ip = '', deviceId = '' } = {}) {
+  const seed = deviceId || crypto.randomBytes(16).toString('hex');
+  const digest = crypto.createHash('sha256').update(`test-login:${seed}`).digest();
+  let code = '';
+  for (let i = 0; i < 6; i++) code += TEST_LETTERS[digest[i] % TEST_LETTERS.length];
+  const firstName = `Гость ${code}`;
+
+  return mutate((store) => {
+    let user = store.users.find(
+      (u) => normName(u.lastName) === normName(TEST_LAST_NAME) && normName(u.firstName) === normName(firstName),
+    );
+    if (!user) {
+      if (store.users.length >= MAX_USERS) return { status: 'full' };
+      user = {
+        lastName: TEST_LAST_NAME,
+        firstName,
+        approved: true,
+        // облако гостю — только при TEST_LOGIN_CLOUD=1; дальше флаг правит владелец
+        cloudAi: config.testLoginCloud === true,
+        note: 'тестовый вход без авторизации (TEST_LOGIN)',
+        id: `u_${crypto.randomBytes(8).toString('hex')}`,
+        createdAt: new Date().toISOString(),
+        lastSeenAt: '',
+        lastIps: [],
+        devices: [],
+        tokenHash: '',
+        pinHash: '',
+      };
+      store.users.push(user);
+    }
+    // владелец мог снять одобрение с гостя руками: его решение сильнее кнопки
+    if (!user.approved) return { status: 'full' };
+
+    user.lastSeenAt = new Date().toISOString();
+    const addr = cleanIp(ip);
+    if (addr) user.lastIps = [...user.lastIps.filter((x) => x !== addr), addr].slice(-MAX_IPS_PER_USER);
+    if (deviceId) user.devices = [...user.devices.filter((x) => x !== deviceId), deviceId].slice(-MAX_IPS_PER_USER);
+
+    const token = crypto.randomBytes(32).toString('hex');
+    user.tokenHash = hashToken(token);
+    return { status: 'active', token, user: publicUser(user) };
+  });
+}
+
 /** Выход: токен обнуляется, файл остаётся. */
 function logout(token) {
   const u = byToken(token);
@@ -428,7 +489,7 @@ function init() {
 }
 
 module.exports = {
-  init, state, enter, logout, byToken, byId, find, touch, touchIfStale, tokenExpired, publicUser, list, canSeeAllStats,
+  init, state, enter, enterTest, logout, byToken, byId, find, touch, touchIfStale, tokenExpired, publicUser, list, canSeeAllStats,
   normName, cleanName, validNames, hashToken,
   MAX_USERS, NAME_MAX,
   _readFileIfChanged: readFileIfChanged,
